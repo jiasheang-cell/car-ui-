@@ -676,8 +676,7 @@ class LauncherPagerAdapter(
                 tv = v.findViewById(R.id.tvWifiCard),
                 key = "card_wifi",
                 title = "Wi-Fi",
-                defaultText = "📶
-Wi-Fi",
+                defaultText = "📶\nWi-Fi",
                 defaultSp = 18f,
                 weightLabel = "方框寬度比例"
             ) { activity.openSystemSettings(Settings.ACTION_WIFI_SETTINGS) }
@@ -687,8 +686,7 @@ Wi-Fi",
                 tv = v.findViewById(R.id.tvBluetooth),
                 key = "card_bt",
                 title = "藍牙",
-                defaultText = "🔷
-藍牙",
+                defaultText = "🔷\n藍牙",
                 defaultSp = 18f,
                 weightLabel = "方框寬度比例"
             ) { activity.openSystemSettings(Settings.ACTION_BLUETOOTH_SETTINGS) }
@@ -699,8 +697,7 @@ Wi-Fi",
                 key = "slot_media",
                 title = "媒體",
                 defaultPkg = "com.spotify.music",
-                defaultText = "📁
-媒體",
+                defaultText = "📁\n媒體",
                 defaultSp = 18f,
                 weightLabel = "方框寬度比例"
             )
@@ -710,8 +707,7 @@ Wi-Fi",
                 tv = v.findViewById(R.id.tvSettings),
                 key = "card_settings",
                 title = "設定",
-                defaultText = "⚙
-設定",
+                defaultText = "⚙\n設定",
                 defaultSp = 18f,
                 weightLabel = "方框寬度比例"
             ) { activity.openSystemSettings(Settings.ACTION_SETTINGS) }
@@ -894,14 +890,10 @@ Wi-Fi",
         applyOne(v.findViewById(R.id.btnSlotNav2), v.findViewById(R.id.btnSlotNav2), "slot_nav2", "導航王", 17f, 1.0f)
 
         // 右欄 2x2
-        applyOne(v.findViewById(R.id.cardWifi), v.findViewById(R.id.tvWifiCard), "card_wifi", "📶
-Wi-Fi", 18f, 1.0f)
-        applyOne(v.findViewById(R.id.cardBluetooth), v.findViewById(R.id.tvBluetooth), "card_bt", "🔷
-藍牙", 18f, 1.0f)
-        applyOne(v.findViewById(R.id.cardSlotMedia), v.findViewById(R.id.tvSlotMedia), "slot_media", "📁
-媒體", 18f, 1.0f)
-        applyOne(v.findViewById(R.id.cardSettings), v.findViewById(R.id.tvSettings), "card_settings", "⚙
-設定", 18f, 1.0f)
+        applyOne(v.findViewById(R.id.cardWifi), v.findViewById(R.id.tvWifiCard), "card_wifi", "📶\nWi-Fi", 18f, 1.0f)
+        applyOne(v.findViewById(R.id.cardBluetooth), v.findViewById(R.id.tvBluetooth), "card_bt", "🔷\n藍牙", 18f, 1.0f)
+        applyOne(v.findViewById(R.id.cardSlotMedia), v.findViewById(R.id.tvSlotMedia), "slot_media", "📁\n媒體", 18f, 1.0f)
+        applyOne(v.findViewById(R.id.cardSettings), v.findViewById(R.id.tvSettings), "card_settings", "⚙\n設定", 18f, 1.0f)
 
         // 底部列
         applyOne(v.findViewById(R.id.cardSlotCarPlay), v.findViewById(R.id.tvSlotCarPlay), "slot_carplay", "CarPlay", 20f, 1.0f)
