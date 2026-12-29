@@ -17,10 +17,12 @@ import android.view.KeyEvent
 import android.view.LayoutInflater
 import android.view.View
 import android.view.ViewGroup
+import android.widget.Button
 import android.widget.EditText
 import android.widget.FrameLayout
 import android.widget.ImageView
 import android.widget.LinearLayout
+import android.widget.ScrollView
 import android.widget.SeekBar
 import android.widget.TextClock
 import android.widget.TextView
@@ -43,7 +45,7 @@ class MainActivity : AppCompatActivity() {
     private lateinit var screenSaverOverlay: View
     private lateinit var pagerAdapter: LauncherPagerAdapter
 
-    private val prefs by lazy { getSharedPreferences("launcher_slots", Context.MODE_PRIVATE) }
+    private val prefs by lazy { getSharedPreferences("launcher_v4", Context.MODE_PRIVATE) }
     private var connectivityManager: ConnectivityManager? = null
     private var networkCallback: ConnectivityManager.NetworkCallback? = null
 
@@ -164,138 +166,243 @@ class MainActivity : AppCompatActivity() {
         )
     }
 
+    // === Preferences Helpers ===
     fun getSlotPackage(slotKey: String, defaultPkg: String): String {
-        return prefs.getString(slotKey, defaultPkg) ?: defaultPkg
+        return prefs.getString("${slotKey}_pkg", defaultPkg) ?: defaultPkg
     }
 
-    fun getSlotLabel(slotKey: String, defaultLabel: String): String {
-        return prefs.getString("${slotKey}_label", defaultLabel) ?: defaultLabel
+    fun saveSlotPackage(slotKey: String, pkg: String) {
+        prefs.edit().putString("${slotKey}_pkg", pkg).apply()
     }
 
-    fun saveSlot(slotKey: String, pkg: String, label: String) {
-        prefs.edit()
-            .putString(slotKey, pkg)
-            .putString("${slotKey}_label", label)
-            .apply()
+    fun getCustomText(key: String, defaultText: String): String {
+        return prefs.getString("${key}_text", defaultText) ?: defaultText
     }
 
-    // 讀取與儲存卡片自訂樣式（文字、字體大小、方框高度權重）
-    fun getCardCustomText(key: String, defaultText: String): String {
-        return prefs.getString("${key}_custom_text", defaultText) ?: defaultText
+    fun getTextSizeSp(key: String, defaultSp: Float): Float {
+        return prefs.getFloat("${key}_size", defaultSp)
     }
 
-    fun getCardTextSize(key: String, defaultSp: Float): Float {
-        return prefs.getFloat("${key}_text_size", defaultSp)
+    fun getBoxWeight(key: String, defaultWeight: Float): Float {
+        return prefs.getFloat("${key}_weight", defaultWeight)
     }
 
-    fun getCardWeight(key: String, defaultWeight: Float): Float {
-        return prefs.getFloat("${key}_box_weight", defaultWeight)
+    fun getGlobalFontScale(): Float {
+        return prefs.getFloat("global_font_scale", 1.0f)
     }
 
-    fun saveCardStyle(key: String, text: String, textSizeSp: Float, weight: Float) {
-        prefs.edit()
-            .putString("${key}_custom_text", text)
-            .putFloat("${key}_text_size", textSizeSp)
-            .putFloat("${key}_box_weight", weight)
-            .apply()
+    fun saveCardStyle(key: String, text: String?, sizeSp: Float, weight: Float) {
+        val ed = prefs.edit()
+        if (text != null) ed.putString("${key}_text", text)
+        ed.putFloat("${key}_size", sizeSp)
+        ed.putFloat("${key}_weight", weight)
+        ed.apply()
     }
 
-    fun showCardStyleDialog(
+    fun applyWeight(view: View, weight: Float) {
+        val params = view.layoutParams as? LinearLayout.LayoutParams
+        if (params != null) {
+            params.weight = weight
+            view.layoutParams = params
+            view.parent?.requestLayout()
+        }
+    }
+
+    fun applyScaledTextSize(tv: TextView, baseSp: Float) {
+        tv.setTextSize(TypedValue.COMPLEX_UNIT_SP, baseSp * getGlobalFontScale())
+    }
+
+    // === 單一卡片自訂視窗（所有主畫面卡片皆可使用） ===
+    fun showCardCustomizeDialog(
         key: String,
-        title: String,
+        dialogTitle: String,
+        allowTextEdit: Boolean,
         defaultText: String,
-        cardView: CardView,
-        textView: TextView
+        defaultSp: Float,
+        minSp: Int,
+        maxSp: Int,
+        defaultWeight: Float,
+        weightLabel: String,
+        allowAppBind: Boolean,
+        targetBox: View,
+        targetTexts: List<TextView>,
+        onAfterChange: (() -> Unit)? = null
     ) {
+        val scroll = ScrollView(this)
         val container = LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL
-            setPadding(48, 32, 48, 16)
+            setPadding(48, 28, 48, 16)
+        }
+        scroll.addView(container)
+
+        val currentText = getCustomText(key, defaultText)
+        val currentSize = getTextSizeSp(key, defaultSp)
+        val currentWeight = getBoxWeight(key, defaultWeight)
+
+        var etText: EditText? = null
+        if (allowTextEdit) {
+            container.addView(TextView(this).apply { text = "顯示文字：" })
+            etText = EditText(this).apply {
+                setText(currentText)
+                setSingleLine(true)
+            }
+            container.addView(etText)
         }
 
-        val currentText = getCardCustomText(key, defaultText)
-        val currentSize = getCardTextSize(key, 17f)
-        val currentWeight = getCardWeight(key, 1.0f)
-
-        val lblText = TextView(this).apply { text = "顯示文字：" }
-        val etText = EditText(this).apply {
-            setText(currentText)
-            setSingleLine(true)
-        }
-
+        val spRange = (maxSp - minSp).coerceAtLeast(1)
         val lblFont = TextView(this).apply {
             text = "文字大小：${currentSize.toInt()} sp"
-            setPadding(0, 24, 0, 4)
+            setPadding(0, 20, 0, 4)
         }
         val sbFont = SeekBar(this).apply {
-            max = 20 // 12sp ~ 32sp
-            progress = (currentSize.toInt() - 12).coerceIn(0, 20)
+            max = spRange
+            progress = (currentSize.toInt() - minSp).coerceIn(0, spRange)
             setOnSeekBarChangeListener(object : SeekBar.OnSeekBarChangeListener {
                 override fun onProgressChanged(sb: SeekBar?, p: Int, fromUser: Boolean) {
-                    lblFont.text = "文字大小：${p + 12} sp"
+                    lblFont.text = "文字大小：${p + minSp} sp"
                 }
                 override fun onStartTrackingTouch(sb: SeekBar?) {}
                 override fun onStopTrackingTouch(sb: SeekBar?) {}
             })
         }
+        container.addView(lblFont)
+        container.addView(sbFont)
 
+        // 方框比例 0.5x ~ 2.5x (step 0.1 -> max 20)
         val lblWeight = TextView(this).apply {
-            text = "方框大小比例：${String.format("%.1f", currentWeight)}x"
-            setPadding(0, 24, 0, 4)
+            text = "$weightLabel：${String.format("%.1f", currentWeight)}x"
+            setPadding(0, 20, 0, 4)
         }
         val sbWeight = SeekBar(this).apply {
-            max = 15 // 0.5x ~ 2.0x
-            progress = ((currentWeight * 10).toInt() - 5).coerceIn(0, 15)
+            max = 20
+            progress = ((currentWeight * 10).toInt() - 5).coerceIn(0, 20)
             setOnSeekBarChangeListener(object : SeekBar.OnSeekBarChangeListener {
                 override fun onProgressChanged(sb: SeekBar?, p: Int, fromUser: Boolean) {
                     val w = (p + 5) / 10f
-                    lblWeight.text = "方框大小比例：${String.format("%.1f", w)}x"
+                    lblWeight.text = "$weightLabel：${String.format("%.1f", w)}x"
                 }
                 override fun onStartTrackingTouch(sb: SeekBar?) {}
                 override fun onStopTrackingTouch(sb: SeekBar?) {}
             })
         }
-
-        container.addView(lblText)
-        container.addView(etText)
-        container.addView(lblFont)
-        container.addView(sbFont)
         container.addView(lblWeight)
         container.addView(sbWeight)
 
-        AlertDialog.Builder(this)
-            .setTitle("自訂 $title 方框與文字")
-            .setView(container)
+        var dialogRef: AlertDialog? = null
+
+        if (allowAppBind) {
+            val btnPickApp = Button(this).apply {
+                text = "📱 更換此按鈕綁定的 App"
+                setOnClickListener {
+                    dialogRef?.dismiss()
+                    showAppPicker(key) { _, pickedLabel ->
+                        if (allowTextEdit) {
+                            prefs.edit().putString("${key}_text", pickedLabel).apply()
+                            targetTexts.firstOrNull()?.text = pickedLabel
+                        }
+                        onAfterChange?.invoke()
+                    }
+                }
+            }
+            val lp = LinearLayout.LayoutParams(
+                LinearLayout.LayoutParams.MATCH_PARENT,
+                LinearLayout.LayoutParams.WRAP_CONTENT
+            ).apply { topMargin = 24 }
+            container.addView(btnPickApp, lp)
+        }
+
+        dialogRef = AlertDialog.Builder(this)
+            .setTitle("自訂 $dialogTitle")
+            .setView(scroll)
             .setPositiveButton("套用") { _, _ ->
-                val newText = etText.text.toString().ifBlank { defaultText }
-                val newFont = (sbFont.progress + 12).toFloat()
-                val newWeight = (sbWeight.progress + 5) / 10f
-                saveCardStyle(key, newText, newFont, newWeight)
-                applyCardStyle(cardView, textView, newText, newFont, newWeight)
-                Toast.makeText(this, "已更新 $title 樣式", Toast.LENGTH_SHORT).show()
+                val newText = if (allowTextEdit) etText?.text?.toString()?.ifBlank { defaultText } else null
+                val newSp = (sbFont.progress + minSp).toFloat()
+                val newW = (sbWeight.progress + 5) / 10f
+                saveCardStyle(key, newText, newSp, newW)
+                if (newText != null) targetTexts.firstOrNull()?.text = newText
+                targetTexts.forEach { applyScaledTextSize(it, newSp) }
+                applyWeight(targetBox, newW)
+                onAfterChange?.invoke()
+                Toast.makeText(this, "已更新 $dialogTitle", Toast.LENGTH_SHORT).show()
             }
             .setNeutralButton("還原預設") { _, _ ->
-                saveCardStyle(key, defaultText, 17f, 1.0f)
-                applyCardStyle(cardView, textView, defaultText, 17f, 1.0f)
-                Toast.makeText(this, "已還原 $title 預設大小", Toast.LENGTH_SHORT).show()
+                saveCardStyle(key, if (allowTextEdit) defaultText else null, defaultSp, defaultWeight)
+                if (allowTextEdit) targetTexts.firstOrNull()?.text = defaultText
+                targetTexts.forEach { applyScaledTextSize(it, defaultSp) }
+                applyWeight(targetBox, defaultWeight)
+                onAfterChange?.invoke()
+                Toast.makeText(this, "已還原 $dialogTitle 預設值", Toast.LENGTH_SHORT).show()
             }
             .setNegativeButton("取消", null)
             .show()
     }
 
-    fun applyCardStyle(
-        cardView: CardView,
-        textView: TextView,
-        text: String,
-        textSizeSp: Float,
-        weight: Float
-    ) {
-        textView.text = text
-        textView.setTextSize(TypedValue.COMPLEX_UNIT_SP, textSizeSp)
-        val params = cardView.layoutParams as? LinearLayout.LayoutParams
-        if (params != null) {
-            params.weight = weight
-            cardView.layoutParams = params
+    // === 全介面整體排版與字體調整視窗（頂部「📐 排版」按鈕） ===
+    fun showGlobalLayoutDialog() {
+        val scroll = ScrollView(this)
+        val container = LinearLayout(this).apply {
+            orientation = LinearLayout.VERTICAL
+            setPadding(48, 28, 48, 16)
         }
+        scroll.addView(container)
+
+        val curFontScale = getGlobalFontScale()
+        val curColLeft = getBoxWeight("col_left", 1.15f)
+        val curColCenter = getBoxWeight("card_center_nav", 1.35f)
+        val curColRight = getBoxWeight("col_right", 0.85f)
+        val curDockRatio = getBoxWeight("row_dock", 1.05f)
+
+        fun addSlider(title: String, minVal: Float, maxVal: Float, curVal: Float, suffix: String): SeekBar {
+            val steps = ((maxVal - minVal) * 10).toInt().coerceAtLeast(1)
+            val lbl = TextView(this).apply {
+                text = "$title：${String.format("%.1f", curVal)}$suffix"
+                setPadding(0, 18, 0, 4)
+            }
+            val sb = SeekBar(this).apply {
+                max = steps
+                progress = ((curVal - minVal) * 10).toInt().coerceIn(0, steps)
+                setOnSeekBarChangeListener(object : SeekBar.OnSeekBarChangeListener {
+                    override fun onProgressChanged(s: SeekBar?, p: Int, fromUser: Boolean) {
+                        val v = minVal + p / 10f
+                        lbl.text = "$title：${String.format("%.1f", v)}$suffix"
+                    }
+                    override fun onStartTrackingTouch(s: SeekBar?) {}
+                    override fun onStopTrackingTouch(s: SeekBar?) {}
+                })
+            }
+            container.addView(lbl)
+            container.addView(sb)
+            return sb
+        }
+
+        val sbFontScale = addSlider("全介面字體整體縮放", 0.7f, 1.5f, curFontScale, "x")
+        val sbLeft = addSlider("左欄寬度（時間／音樂）", 0.6f, 2.0f, curColLeft, "x")
+        val sbCenter = addSlider("中欄寬度（導航主控）", 0.6f, 2.2f, curColCenter, "x")
+        val sbRight = addSlider("右欄寬度（Wi-Fi／藍牙等）", 0.5f, 1.8f, curColRight, "x")
+        val sbDock = addSlider("底部列高度（CarPlay 等）", 0.6f, 2.0f, curDockRatio, "x")
+
+        AlertDialog.Builder(this)
+            .setTitle("📐 全介面字體與區塊大小")
+            .setView(scroll)
+            .setPositiveButton("套用") { _, _ ->
+                prefs.edit()
+                    .putFloat("global_font_scale", 0.7f + sbFontScale.progress / 10f)
+                    .putFloat("col_left_weight", 0.6f + sbLeft.progress / 10f)
+                    .putFloat("card_center_nav_weight", 0.6f + sbCenter.progress / 10f)
+                    .putFloat("col_right_weight", 0.5f + sbRight.progress / 10f)
+                    .putFloat("row_dock_weight", 0.6f + sbDock.progress / 10f)
+                    .apply()
+                pagerAdapter.applyAllStylesToHome()
+                Toast.makeText(this, "已套用全介面排版設定", Toast.LENGTH_SHORT).show()
+            }
+            .setNeutralButton("一鍵全部還原") { _, _ ->
+                val night = isNightMode
+                prefs.edit().clear().putBoolean("night_mode", night).apply()
+                pagerAdapter.applyAllStylesToHome()
+                Toast.makeText(this, "已還原全部預設排版與文字", Toast.LENGTH_SHORT).show()
+            }
+            .setNegativeButton("取消", null)
+            .show()
     }
 
     fun getInstalledLaunchableApps(): List<AppItem> {
@@ -328,7 +435,7 @@ class MainActivity : AppCompatActivity() {
             .setTitle("選擇要綁定的 App")
             .setItems(names) { _, which ->
                 val picked = apps[which]
-                saveSlot(slotKey, picked.packageName, picked.label)
+                saveSlotPackage(slotKey, picked.packageName)
                 onBound(picked.packageName, picked.label)
                 Toast.makeText(this, "已綁定：${picked.label}", Toast.LENGTH_SHORT).show()
             }
@@ -361,9 +468,8 @@ class MainActivity : AppCompatActivity() {
         }
     }
 
-    // 智慧啟動 CarPlay：優先開啟使用者綁定的 App，否則自動偵測常見車機 CarPlay 套件
     fun launchCarPlay(slotKey: String) {
-        val savedPkg = prefs.getString(slotKey, null)
+        val savedPkg = prefs.getString("${slotKey}_pkg", null)
         if (!savedPkg.isNullOrBlank()) {
             launchApp(savedPkg)
             return
@@ -384,7 +490,7 @@ class MainActivity : AppCompatActivity() {
                 return
             }
         }
-        Toast.makeText(this, "請長按「連接 Apple CarPlay」按鈕，選擇盒子內建的 CarPlay App", Toast.LENGTH_LONG).show()
+        Toast.makeText(this, "請長按「CarPlay」卡片 → 選擇盒子內建的 CarPlay App", Toast.LENGTH_LONG).show()
     }
 
     fun launchApp(packageName: String) {
@@ -393,7 +499,7 @@ class MainActivity : AppCompatActivity() {
             intent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
             startActivity(intent)
         } else {
-            Toast.makeText(this, "尚未安裝此 App，請長按此按鈕更換綁定", Toast.LENGTH_SHORT).show()
+            Toast.makeText(this, "尚未安裝此 App，請長按此卡片更換綁定", Toast.LENGTH_SHORT).show()
         }
     }
 
@@ -457,127 +563,221 @@ class LauncherPagerAdapter(
             homeHolder = holder
             val v = holder.itemView
 
-            v.findViewById<TextView>(R.id.tvWifiStatus).text = activity.getNetworkStatusText()
-            v.findViewById<View>(R.id.tvWifiStatus).setOnClickListener {
-                activity.openSystemSettings(Settings.ACTION_WIFI_SETTINGS)
+            // 頂部快捷列
+            v.findViewById<TextView>(R.id.tvWifiStatus).apply {
+                text = activity.getNetworkStatusText()
+                setOnClickListener { activity.openSystemSettings(Settings.ACTION_WIFI_SETTINGS) }
             }
-            v.findViewById<View>(R.id.btnBoost).setOnClickListener { activity.boostMemory() }
-            v.findViewById<View>(R.id.btnScreenOff).setOnClickListener { activity.showScreenSaver() }
-            v.findViewById<View>(R.id.btnNightMode).setOnClickListener { activity.toggleNightMode() }
-
-            // 音量快捷控制
             v.findViewById<View>(R.id.btnVolDown)
                 .setOnClickListener { activity.adjustVolume(AudioManager.ADJUST_LOWER) }
             v.findViewById<View>(R.id.btnVolUp)
                 .setOnClickListener { activity.adjustVolume(AudioManager.ADJUST_RAISE) }
             v.findViewById<View>(R.id.btnVolMute)
                 .setOnClickListener { activity.adjustVolume(AudioManager.ADJUST_TOGGLE_MUTE) }
+            v.findViewById<View>(R.id.btnUiTune)
+                .setOnClickListener { activity.showGlobalLayoutDialog() }
+            v.findViewById<View>(R.id.btnNightMode)
+                .setOnClickListener { activity.toggleNightMode() }
+            v.findViewById<View>(R.id.btnScreenOff)
+                .setOnClickListener { activity.showScreenSaver() }
+            v.findViewById<View>(R.id.btnBoost)
+                .setOnClickListener { activity.boostMemory() }
 
-            // 音樂鍵控制
-            v.findViewById<View>(R.id.btnPrev)
-                .setOnClickListener { activity.sendMediaKey(KeyEvent.KEYCODE_MEDIA_PREVIOUS) }
-            v.findViewById<View>(R.id.btnPlayPause)
-                .setOnClickListener { activity.sendMediaKey(KeyEvent.KEYCODE_MEDIA_PLAY_PAUSE) }
-            v.findViewById<View>(R.id.btnNext)
-                .setOnClickListener { activity.sendMediaKey(KeyEvent.KEYCODE_MEDIA_NEXT) }
-
-            // CarPlay 獨立連接鈕（點擊智慧啟動，長按自由綁定盒子內建 CarPlay App）
-            val btnCarPlay = v.findViewById<TextView>(R.id.btnSlotCarPlay)
-            btnCarPlay.text = activity.getSlotLabel("slot_carplay", "🚗  連接 Apple CarPlay")
-            btnCarPlay.setOnClickListener { activity.launchCarPlay("slot_carplay") }
-            btnCarPlay.setOnLongClickListener {
-                activity.showAppPicker("slot_carplay") { _, newLabel ->
-                    btnCarPlay.text = "🚗  $newLabel"
-                }
+            // 1. 左上：時間卡片（長按可調時間字體與高度比例）
+            val cardClock = v.findViewById<CardView>(R.id.cardClock)
+            val tcTime = v.findViewById<TextClock>(R.id.tcTime)
+            cardClock.setOnLongClickListener {
+                activity.showCardCustomizeDialog(
+                    key = "card_clock",
+                    dialogTitle = "時間卡片",
+                    allowTextEdit = false,
+                    defaultText = "",
+                    defaultSp = 40f,
+                    minSp = 22,
+                    maxSp = 64,
+                    defaultWeight = 1.0f,
+                    weightLabel = "卡片高度比例",
+                    allowAppBind = false,
+                    targetBox = cardClock,
+                    targetTexts = listOf(tcTime)
+                )
                 true
             }
 
-            // 其他可自由長按更換綁定的按鈕
-            bindSlot(
-                clickView = v.findViewById(R.id.btnSlotNav1),
-                labelView = v.findViewById(R.id.btnSlotNav1),
-                slotKey = "slot_nav1",
+            // 2. 左下：音樂控制卡片（長按可調按鈕文字與高度比例）
+            val cardMusic = v.findViewById<CardView>(R.id.cardMusic)
+            val btnPrev = v.findViewById<TextView>(R.id.btnPrev)
+            val btnPlayPause = v.findViewById<TextView>(R.id.btnPlayPause)
+            val btnNext = v.findViewById<TextView>(R.id.btnNext)
+            btnPrev.setOnClickListener { activity.sendMediaKey(KeyEvent.KEYCODE_MEDIA_PREVIOUS) }
+            btnPlayPause.setOnClickListener { activity.sendMediaKey(KeyEvent.KEYCODE_MEDIA_PLAY_PAUSE) }
+            btnNext.setOnClickListener { activity.sendMediaKey(KeyEvent.KEYCODE_MEDIA_NEXT) }
+            cardMusic.setOnLongClickListener {
+                activity.showCardCustomizeDialog(
+                    key = "card_music",
+                    dialogTitle = "音樂控制卡片",
+                    allowTextEdit = false,
+                    defaultText = "",
+                    defaultSp = 18f,
+                    minSp = 12,
+                    maxSp = 34,
+                    defaultWeight = 1.0f,
+                    weightLabel = "卡片高度比例",
+                    allowAppBind = false,
+                    targetBox = cardMusic,
+                    targetTexts = listOf(btnPrev, btnPlayPause, btnNext)
+                )
+                true
+            }
+
+            // 3. 中欄：導航主控卡片（長按卡片本體可調標題字體與中欄寬度；長按下方兩按鈕可調文字/大小/App）
+            val cardCenterNav = v.findViewById<CardView>(R.id.cardCenterNav)
+            val tvNavTitle = v.findViewById<TextView>(R.id.tvNavTitle)
+            cardCenterNav.setOnLongClickListener {
+                activity.showCardCustomizeDialog(
+                    key = "card_center_nav",
+                    dialogTitle = "中央導航卡片",
+                    allowTextEdit = true,
+                    defaultText = "導航主控",
+                    defaultSp = 22f,
+                    minSp = 14,
+                    maxSp = 36,
+                    defaultWeight = 1.35f,
+                    weightLabel = "中欄寬度比例",
+                    allowAppBind = false,
+                    targetBox = cardCenterNav,
+                    targetTexts = listOf(tvNavTitle)
+                )
+                true
+            }
+
+            setupAppButton(
+                box = v.findViewById(R.id.btnSlotNav1),
+                label = v.findViewById(R.id.btnSlotNav1),
+                key = "slot_nav1",
+                title = "導航按鈕 1",
                 defaultPkg = "com.google.android.apps.maps",
-                defaultLabel = "Google 地圖"
+                defaultText = "Google 地圖",
+                defaultSp = 15f,
+                weightLabel = "按鈕寬度比例"
             )
-            bindSlot(
-                clickView = v.findViewById(R.id.btnSlotNav2),
-                labelView = v.findViewById(R.id.btnSlotNav2),
-                slotKey = "slot_nav2",
+            setupAppButton(
+                box = v.findViewById(R.id.btnSlotNav2),
+                label = v.findViewById(R.id.btnSlotNav2),
+                key = "slot_nav2",
+                title = "導航按鈕 2",
                 defaultPkg = "com.kingwaytek.naviking3d",
-                defaultLabel = "導航王"
+                defaultText = "導航王",
+                defaultSp = 15f,
+                weightLabel = "按鈕寬度比例"
             )
-            bindSlot(
-                clickView = v.findViewById(R.id.cardSlotMedia),
-                labelView = v.findViewById(R.id.tvSlotMedia),
-                slotKey = "slot_media",
+
+            // 4. 右欄 4 張卡片：Wi-Fi、藍牙、媒體、設定（全部皆可長按調文字與高度大小）
+            setupSystemCard(
+                card = v.findViewById(R.id.cardWifi),
+                tv = v.findViewById(R.id.tvWifiCard),
+                key = "card_wifi",
+                title = "Wi-Fi",
+                defaultText = "📶  Wi-Fi",
+                defaultSp = 17f,
+                weightLabel = "方框高度比例"
+            ) { activity.openSystemSettings(Settings.ACTION_WIFI_SETTINGS) }
+
+            setupSystemCard(
+                card = v.findViewById(R.id.cardBluetooth),
+                tv = v.findViewById(R.id.tvBluetooth),
+                key = "card_bt",
+                title = "藍牙",
+                defaultText = "藍牙",
+                defaultSp = 17f,
+                weightLabel = "方框高度比例"
+            ) { activity.openSystemSettings(Settings.ACTION_BLUETOOTH_SETTINGS) }
+
+            setupAppButton(
+                box = v.findViewById(R.id.cardSlotMedia),
+                label = v.findViewById(R.id.tvSlotMedia),
+                key = "slot_media",
+                title = "媒體",
                 defaultPkg = "com.spotify.music",
-                defaultLabel = "📁  媒體"
+                defaultText = "📁  媒體",
+                defaultSp = 17f,
+                weightLabel = "方框高度比例"
             )
-            bindSlot(
-                clickView = v.findViewById(R.id.cardSlotDock1),
-                labelView = v.findViewById(R.id.tvSlotDock1),
-                slotKey = "slot_dock1",
+
+            setupSystemCard(
+                card = v.findViewById(R.id.cardSettings),
+                tv = v.findViewById(R.id.tvSettings),
+                key = "card_settings",
+                title = "設定",
+                defaultText = "⚙  設定",
+                defaultSp = 17f,
+                weightLabel = "方框高度比例"
+            ) { activity.openSystemSettings(Settings.ACTION_SETTINGS) }
+
+            // 5. 底部列 5 張卡片：CarPlay、YouTube、NETFLIX、Music、全部應用（全部皆可長按調文字與寬度大小）
+            val cardCarPlay = v.findViewById<CardView>(R.id.cardSlotCarPlay)
+            val tvCarPlay = v.findViewById<TextView>(R.id.tvSlotCarPlay)
+            cardCarPlay.setOnClickListener { activity.launchCarPlay("slot_carplay") }
+            cardCarPlay.setOnLongClickListener {
+                activity.showCardCustomizeDialog(
+                    key = "slot_carplay",
+                    dialogTitle = "CarPlay",
+                    allowTextEdit = true,
+                    defaultText = "CarPlay",
+                    defaultSp = 19f,
+                    minSp = 12,
+                    maxSp = 34,
+                    defaultWeight = 1.0f,
+                    weightLabel = "方框寬度比例",
+                    allowAppBind = true,
+                    targetBox = cardCarPlay,
+                    targetTexts = listOf(tvCarPlay)
+                )
+                true
+            }
+
+            setupAppButton(
+                box = v.findViewById(R.id.cardSlotDock1),
+                label = v.findViewById(R.id.tvSlotDock1),
+                key = "slot_dock1",
+                title = "底部按鈕 1",
                 defaultPkg = "com.google.android.youtube",
-                defaultLabel = "YouTube"
+                defaultText = "YouTube",
+                defaultSp = 19f,
+                weightLabel = "方框寬度比例"
             )
-            bindSlot(
-                clickView = v.findViewById(R.id.cardSlotDock2),
-                labelView = v.findViewById(R.id.tvSlotDock2),
-                slotKey = "slot_dock2",
+            setupAppButton(
+                box = v.findViewById(R.id.cardSlotDock2),
+                label = v.findViewById(R.id.tvSlotDock2),
+                key = "slot_dock2",
+                title = "底部按鈕 2",
                 defaultPkg = "com.netflix.mediaclient",
-                defaultLabel = "NETFLIX"
+                defaultText = "NETFLIX",
+                defaultSp = 19f,
+                weightLabel = "方框寬度比例"
             )
-            bindSlot(
-                clickView = v.findViewById(R.id.cardSlotDock3),
-                labelView = v.findViewById(R.id.tvSlotDock3),
-                slotKey = "slot_dock3",
+            setupAppButton(
+                box = v.findViewById(R.id.cardSlotDock3),
+                label = v.findViewById(R.id.tvSlotDock3),
+                key = "slot_dock3",
+                title = "底部按鈕 3",
                 defaultPkg = "com.google.android.apps.youtube.music",
-                defaultLabel = "Music"
+                defaultText = "Music",
+                defaultSp = 19f,
+                weightLabel = "方框寬度比例"
             )
 
-            // 右欄 Wi-Fi 與藍牙：點擊進系統設定，長按可自訂文字、字體大小與方框大小比例
-            val cardWifi = v.findViewById<CardView>(R.id.cardWifi)
-            val tvWifiCard = v.findViewById<TextView>(R.id.tvWifiCard)
-            activity.applyCardStyle(
-                cardWifi,
-                tvWifiCard,
-                activity.getCardCustomText("wifi_card", "📶  Wi-Fi"),
-                activity.getCardTextSize("wifi_card", 17f),
-                activity.getCardWeight("wifi_card", 1.0f)
-            )
-            cardWifi.setOnClickListener {
-                activity.openSystemSettings(Settings.ACTION_WIFI_SETTINGS)
-            }
-            cardWifi.setOnLongClickListener {
-                activity.showCardStyleDialog("wifi_card", "Wi-Fi", "📶  Wi-Fi", cardWifi, tvWifiCard)
-                true
-            }
+            setupSystemCard(
+                card = v.findViewById(R.id.cardAllApps),
+                tv = v.findViewById(R.id.tvAllApps),
+                key = "card_all_apps",
+                title = "全部應用",
+                defaultText = "全部應用 ▲",
+                defaultSp = 18f,
+                weightLabel = "方框寬度比例"
+            ) { onSwitchPage(1) }
 
-            val cardBluetooth = v.findViewById<CardView>(R.id.cardBluetooth)
-            val tvBluetooth = v.findViewById<TextView>(R.id.tvBluetooth)
-            activity.applyCardStyle(
-                cardBluetooth,
-                tvBluetooth,
-                activity.getCardCustomText("bt_card", "藍牙"),
-                activity.getCardTextSize("bt_card", 17f),
-                activity.getCardWeight("bt_card", 1.0f)
-            )
-            cardBluetooth.setOnClickListener {
-                activity.openSystemSettings(Settings.ACTION_BLUETOOTH_SETTINGS)
-            }
-            cardBluetooth.setOnLongClickListener {
-                activity.showCardStyleDialog("bt_card", "藍牙", "藍牙", cardBluetooth, tvBluetooth)
-                true
-            }
-
-            v.findViewById<View>(R.id.cardSettings).setOnClickListener {
-                activity.openSystemSettings(Settings.ACTION_SETTINGS)
-            }
-            v.findViewById<View>(R.id.cardAllApps).setOnClickListener {
-                onSwitchPage(1)
-            }
-
+            applyAllStylesToHome()
             applyThemeToHome(activity.isNightMode)
 
         } else if (holder is AppsViewHolder) {
@@ -596,6 +796,129 @@ class LauncherPagerAdapter(
                 onSwitchPage(0)
             }
         }
+    }
+
+    private fun setupSystemCard(
+        card: CardView,
+        tv: TextView,
+        key: String,
+        title: String,
+        defaultText: String,
+        defaultSp: Float,
+        weightLabel: String,
+        onClick: () -> Unit
+    ) {
+        card.setOnClickListener { onClick() }
+        card.setOnLongClickListener {
+            activity.showCardCustomizeDialog(
+                key = key,
+                dialogTitle = title,
+                allowTextEdit = true,
+                defaultText = defaultText,
+                defaultSp = defaultSp,
+                minSp = 12,
+                maxSp = 34,
+                defaultWeight = 1.0f,
+                weightLabel = weightLabel,
+                allowAppBind = false,
+                targetBox = card,
+                targetTexts = listOf(tv)
+            )
+            true
+        }
+    }
+
+    private fun setupAppButton(
+        box: View,
+        label: TextView,
+        key: String,
+        title: String,
+        defaultPkg: String,
+        defaultText: String,
+        defaultSp: Float,
+        weightLabel: String
+    ) {
+        box.setOnClickListener {
+            val pkg = activity.getSlotPackage(key, defaultPkg)
+            activity.launchApp(pkg)
+        }
+        box.setOnLongClickListener {
+            activity.showCardCustomizeDialog(
+                key = key,
+                dialogTitle = title,
+                allowTextEdit = true,
+                defaultText = defaultText,
+                defaultSp = defaultSp,
+                minSp = 12,
+                maxSp = 34,
+                defaultWeight = 1.0f,
+                weightLabel = weightLabel,
+                allowAppBind = true,
+                targetBox = box,
+                targetTexts = listOf(label)
+            )
+            true
+        }
+    }
+
+    fun applyAllStylesToHome() {
+        val v = homeHolder?.itemView ?: return
+
+        // 全域欄位與底部高度比例
+        activity.applyWeight(v.findViewById(R.id.colLeft), activity.getBoxWeight("col_left", 1.15f))
+        activity.applyWeight(v.findViewById(R.id.cardCenterNav), activity.getBoxWeight("card_center_nav", 1.35f))
+        activity.applyWeight(v.findViewById(R.id.colRight), activity.getBoxWeight("col_right", 0.85f))
+        activity.applyWeight(v.findViewById(R.id.rowDock), activity.getBoxWeight("row_dock", 1.05f))
+
+        // 左欄
+        val cardClock = v.findViewById<CardView>(R.id.cardClock)
+        activity.applyWeight(cardClock, activity.getBoxWeight("card_clock", 1.0f))
+        activity.applyScaledTextSize(v.findViewById(R.id.tcTime), activity.getTextSizeSp("card_clock", 40f))
+        activity.applyScaledTextSize(v.findViewById(R.id.tcDate), 13f)
+
+        val cardMusic = v.findViewById<CardView>(R.id.cardMusic)
+        val musicSp = activity.getTextSizeSp("card_music", 18f)
+        activity.applyWeight(cardMusic, activity.getBoxWeight("card_music", 1.0f))
+        activity.applyScaledTextSize(v.findViewById(R.id.tvMusicHint), 13f)
+        activity.applyScaledTextSize(v.findViewById(R.id.btnPrev), musicSp)
+        activity.applyScaledTextSize(v.findViewById(R.id.btnPlayPause), musicSp)
+        activity.applyScaledTextSize(v.findViewById(R.id.btnNext), musicSp)
+
+        // 中欄
+        v.findViewById<TextView>(R.id.tvNavTitle).apply {
+            text = activity.getCustomText("card_center_nav", "導航主控")
+            activity.applyScaledTextSize(this, activity.getTextSizeSp("card_center_nav", 22f))
+        }
+        activity.applyScaledTextSize(v.findViewById(R.id.tvNavSub), 12f)
+
+        applyOne(v.findViewById(R.id.btnSlotNav1), v.findViewById(R.id.btnSlotNav1), "slot_nav1", "Google 地圖", 15f, 1.0f)
+        applyOne(v.findViewById(R.id.btnSlotNav2), v.findViewById(R.id.btnSlotNav2), "slot_nav2", "導航王", 15f, 1.0f)
+
+        // 右欄
+        applyOne(v.findViewById(R.id.cardWifi), v.findViewById(R.id.tvWifiCard), "card_wifi", "📶  Wi-Fi", 17f, 1.0f)
+        applyOne(v.findViewById(R.id.cardBluetooth), v.findViewById(R.id.tvBluetooth), "card_bt", "藍牙", 17f, 1.0f)
+        applyOne(v.findViewById(R.id.cardSlotMedia), v.findViewById(R.id.tvSlotMedia), "slot_media", "📁  媒體", 17f, 1.0f)
+        applyOne(v.findViewById(R.id.cardSettings), v.findViewById(R.id.tvSettings), "card_settings", "⚙  設定", 17f, 1.0f)
+
+        // 底部列
+        applyOne(v.findViewById(R.id.cardSlotCarPlay), v.findViewById(R.id.tvSlotCarPlay), "slot_carplay", "CarPlay", 19f, 1.0f)
+        applyOne(v.findViewById(R.id.cardSlotDock1), v.findViewById(R.id.tvSlotDock1), "slot_dock1", "YouTube", 19f, 1.0f)
+        applyOne(v.findViewById(R.id.cardSlotDock2), v.findViewById(R.id.tvSlotDock2), "slot_dock2", "NETFLIX", 19f, 1.0f)
+        applyOne(v.findViewById(R.id.cardSlotDock3), v.findViewById(R.id.tvSlotDock3), "slot_dock3", "Music", 19f, 1.0f)
+        applyOne(v.findViewById(R.id.cardAllApps), v.findViewById(R.id.tvAllApps), "card_all_apps", "全部應用 ▲", 18f, 1.0f)
+    }
+
+    private fun applyOne(
+        box: View,
+        tv: TextView,
+        key: String,
+        defaultText: String,
+        defaultSp: Float,
+        defaultWeight: Float
+    ) {
+        tv.text = activity.getCustomText(key, defaultText)
+        activity.applyScaledTextSize(tv, activity.getTextSizeSp(key, defaultSp))
+        activity.applyWeight(box, activity.getBoxWeight(key, defaultWeight))
     }
 
     fun updateNetworkText(text: String) {
@@ -626,26 +949,6 @@ class LauncherPagerAdapter(
         v.findViewById<TextView>(R.id.tvSlotMedia).setTextColor(primaryText)
         v.findViewById<TextView>(R.id.tvSettings).setTextColor(primaryText)
         v.findViewById<TextView>(R.id.btnNightMode).text = if (night) "☀ 日間" else "🌙 夜間"
-    }
-
-    private fun bindSlot(
-        clickView: View,
-        labelView: TextView,
-        slotKey: String,
-        defaultPkg: String,
-        defaultLabel: String
-    ) {
-        labelView.text = activity.getSlotLabel(slotKey, defaultLabel)
-        clickView.setOnClickListener {
-            val pkg = activity.getSlotPackage(slotKey, defaultPkg)
-            activity.launchApp(pkg)
-        }
-        clickView.setOnLongClickListener {
-            activity.showAppPicker(slotKey) { _, newLabel ->
-                labelView.text = newLabel
-            }
-            true
-        }
     }
 
     class HomeViewHolder(view: View) : RecyclerView.ViewHolder(view)
