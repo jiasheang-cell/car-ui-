@@ -11,7 +11,7 @@
         android:layout_marginBottom="10dp"
         android:gravity="center"
         android:text="全部應用程式（長按任一卡片可開啟系統資訊）"
-        android:textColor="#94A3B8"
+        android:textColor="#9CA3AF"
         android:textSize="13sp" />
 
     <androidx.recyclerview.widget.RecyclerView
@@ -23,10 +23,10 @@
     <TextView
         android:id="@+id/btnBackHome"
         android:layout_width="170dp"
-        android:layout_height="40dp"
+        android:layout_height="42dp"
         android:layout_gravity="center_horizontal"
         android:layout_marginTop="10dp"
-        android:background="@drawable/bg_status_pill"
+        android:background="@drawable/bg_key_3d_normal"
         android:gravity="center"
         android:text="返回主頁"
         android:textColor="#FFFFFF"

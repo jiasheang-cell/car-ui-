@@ -1,0 +1,42 @@
+<?xml version="1.0" encoding="utf-8"?>
+<layer-list xmlns:android="http://schemas.android.com/apk/res/android">
+    <!-- Bottom drop shadow -->
+    <item android:top="3dp" android:left="1dp" android:right="1dp">
+        <shape android:shape="rectangle">
+            <solid android:color="#CC000000" />
+            <corners android:radius="20dp" />
+        </shape>
+    </item>
+    <!-- Metallic outer chrome/silver bevel -->
+    <item android:bottom="2dp">
+        <shape android:shape="rectangle">
+            <gradient
+                android:angle="270"
+                android:startColor="#9CA3AF"
+                android:centerColor="#3F434D"
+                android:endColor="#1F2229" />
+            <corners android:radius="19dp" />
+        </shape>
+    </item>
+    <!-- Inner charcoal body -->
+    <item android:top="1.5dp" android:bottom="3.5dp" android:left="1.5dp" android:right="1.5dp">
+        <shape android:shape="rectangle">
+            <gradient
+                android:angle="270"
+                android:startColor="#343740"
+                android:centerColor="#1C1E24"
+                android:endColor="#0A0B0E" />
+            <corners android:radius="17.5dp" />
+        </shape>
+    </item>
+    <!-- Subtle top glass sheen -->
+    <item android:top="2dp" android:left="3dp" android:right="3dp" android:bottom="160dp">
+        <shape android:shape="rectangle">
+            <gradient
+                android:angle="270"
+                android:startColor="#26FFFFFF"
+                android:endColor="#00FFFFFF" />
+            <corners android:topLeftRadius="16dp" android:topRightRadius="16dp" />
+        </shape>
+    </item>
+</layer-list>

@@ -1,0 +1,32 @@
+<?xml version="1.0" encoding="utf-8"?>
+<layer-list xmlns:android="http://schemas.android.com/apk/res/android">
+    <!-- Outer shadow -->
+    <item android:top="3dp" android:left="1dp" android:right="1dp">
+        <shape android:shape="rectangle">
+            <solid android:color="#CC000000" />
+            <corners android:radius="18dp" />
+        </shape>
+    </item>
+    <!-- Metallic silver-grey bezel -->
+    <item android:bottom="2dp">
+        <shape android:shape="rectangle">
+            <gradient
+                android:angle="270"
+                android:startColor="#B0B7C3"
+                android:centerColor="#4B5260"
+                android:endColor="#232730" />
+            <corners android:radius="17dp" />
+        </shape>
+    </item>
+    <!-- Deep recessed inner screen -->
+    <item android:top="1.8dp" android:bottom="3.8dp" android:left="1.8dp" android:right="1.8dp">
+        <shape android:shape="rectangle">
+            <gradient
+                android:angle="270"
+                android:startColor="#1E2530"
+                android:centerColor="#12161E"
+                android:endColor="#07090D" />
+            <corners android:radius="15.5dp" />
+        </shape>
+    </item>
+</layer-list>

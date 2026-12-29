@@ -43,7 +43,7 @@ class MainActivity : AppCompatActivity(), LocationListener {
     private lateinit var screenSaverOverlay: View
     private lateinit var pagerAdapter: LauncherPagerAdapter
 
-    private val prefs by lazy { getSharedPreferences("launcher_v7_split", Context.MODE_PRIVATE) }
+    private val prefs by lazy { getSharedPreferences("launcher_v8_3d", Context.MODE_PRIVATE) }
     private var connectivityManager: ConnectivityManager? = null
     private var networkCallback: ConnectivityManager.NetworkCallback? = null
     private var locationManager: LocationManager? = null
@@ -381,7 +381,6 @@ class LauncherPagerAdapter(
     var isRightFullscreen: Boolean = false
         private set
 
-    // 0=Speed, 1=Nav, 2=Music, 3=YouTube
     private var currentRightMode: Int = 1
 
     override fun getItemCount(): Int = 2
@@ -401,7 +400,6 @@ class LauncherPagerAdapter(
             homeHolder = holder
             val v = holder.itemView
 
-            // 頂部狀態列
             v.findViewById<TextView>(R.id.tvWifiStatus).apply {
                 text = activity.getNetworkStatusText()
                 setOnClickListener { activity.openSystemSettings(Settings.ACTION_WIFI_SETTINGS) }
@@ -417,7 +415,6 @@ class LauncherPagerAdapter(
             v.findViewById<View>(R.id.btnBoost)
                 .setOnClickListener { activity.boostMemory() }
 
-            // === 左側靜態區：4 個垂直頁籤 ===
             val tabMusic = v.findViewById<View>(R.id.tabLeftMusic)
             val tabRadio = v.findViewById<View>(R.id.tabLeftRadio)
             val tabBt = v.findViewById<View>(R.id.tabLeftBt)
@@ -429,10 +426,10 @@ class LauncherPagerAdapter(
             val viewBt = v.findViewById<View>(R.id.leftViewBt)
 
             fun selectLeftTab(index: Int) {
-                tabMusic.setBackgroundResource(if (index == 0) R.drawable.bg_tab_active else R.drawable.bg_tab_normal)
-                tabRadio.setBackgroundResource(if (index == 1) R.drawable.bg_tab_active else R.drawable.bg_tab_normal)
-                tabBt.setBackgroundResource(if (index == 2) R.drawable.bg_tab_active else R.drawable.bg_tab_normal)
-                tabClock.setBackgroundResource(if (index == 3) R.drawable.bg_tab_active else R.drawable.bg_tab_normal)
+                tabMusic.setBackgroundResource(if (index == 0) R.drawable.bg_pill_3d_active else R.drawable.bg_pill_3d_normal)
+                tabRadio.setBackgroundResource(if (index == 1) R.drawable.bg_pill_3d_active else R.drawable.bg_pill_3d_normal)
+                tabBt.setBackgroundResource(if (index == 2) R.drawable.bg_pill_3d_active else R.drawable.bg_pill_3d_normal)
+                tabClock.setBackgroundResource(if (index == 3) R.drawable.bg_pill_3d_active else R.drawable.bg_pill_3d_normal)
 
                 viewMusic.visibility = if (index == 0) View.VISIBLE else View.GONE
                 viewRadio.visibility = if (index == 1) View.VISIBLE else View.GONE
@@ -444,9 +441,8 @@ class LauncherPagerAdapter(
             tabRadio.setOnClickListener { selectLeftTab(1) }
             tabBt.setOnClickListener { selectLeftTab(2) }
             tabClock.setOnClickListener { selectLeftTab(3) }
-            selectLeftTab(3) // 預設顯示質感指針錶盤 + 大數字時鐘
+            selectLeftTab(3)
 
-            // 左側分頁內按鈕
             v.findViewById<View>(R.id.btnLeftPrev)
                 .setOnClickListener { activity.sendMediaKey(KeyEvent.KEYCODE_MEDIA_PREVIOUS) }
             v.findViewById<View>(R.id.btnLeftPlay)
@@ -479,14 +475,12 @@ class LauncherPagerAdapter(
             v.findViewById<View>(R.id.btnLeftOpenWifi)
                 .setOnClickListener { activity.openSystemSettings(Settings.ACTION_WIFI_SETTINGS) }
 
-            // 左下 Dock：應用主選單 + 4 個自訂 App 快捷鍵
             v.findViewById<View>(R.id.btnAllApps).setOnClickListener { onSwitchPage(1) }
             setupDockSlot(v, R.id.dockSlot1, R.id.ivDock1, R.id.tvDock1Plus, "dock_1", "com.android.vending")
             setupDockSlot(v, R.id.dockSlot2, R.id.ivDock2, R.id.tvDock2Plus, "dock_2", "com.netflix.mediaclient")
             setupDockSlot(v, R.id.dockSlot3, R.id.ivDock3, R.id.tvDock3Plus, "dock_3", "")
             setupDockSlot(v, R.id.dockSlot4, R.id.ivDock4, R.id.tvDock4Plus, "dock_4", "")
 
-            // === 右側動態區：4 個模式切換（車速 / 導航 / 音樂 / YouTube） ===
             val btnModeSpeed = v.findViewById<View>(R.id.btnModeSpeed)
             val btnModeNav = v.findViewById<View>(R.id.btnModeNav)
             val btnModeMusic = v.findViewById<View>(R.id.btnModeMusic)
@@ -499,10 +493,10 @@ class LauncherPagerAdapter(
 
             fun selectRightMode(mode: Int) {
                 currentRightMode = mode
-                btnModeSpeed.setBackgroundResource(if (mode == 0) R.drawable.bg_mode_active else R.drawable.bg_mode_normal)
-                btnModeNav.setBackgroundResource(if (mode == 1) R.drawable.bg_mode_active else R.drawable.bg_mode_normal)
-                btnModeMusic.setBackgroundResource(if (mode == 2) R.drawable.bg_mode_active else R.drawable.bg_mode_normal)
-                btnModeYoutube.setBackgroundResource(if (mode == 3) R.drawable.bg_mode_active else R.drawable.bg_mode_normal)
+                btnModeSpeed.setBackgroundResource(if (mode == 0) R.drawable.bg_key_3d_active else R.drawable.bg_key_3d_normal)
+                btnModeNav.setBackgroundResource(if (mode == 1) R.drawable.bg_key_3d_active else R.drawable.bg_key_3d_normal)
+                btnModeMusic.setBackgroundResource(if (mode == 2) R.drawable.bg_key_3d_active else R.drawable.bg_key_3d_normal)
+                btnModeYoutube.setBackgroundResource(if (mode == 3) R.drawable.bg_key_3d_active else R.drawable.bg_key_3d_normal)
 
                 rightViewSpeed.visibility = if (mode == 0) View.VISIBLE else View.GONE
                 rightViewNav.visibility = if (mode == 1) View.VISIBLE else View.GONE
@@ -514,9 +508,8 @@ class LauncherPagerAdapter(
             btnModeNav.setOnClickListener { selectRightMode(1) }
             btnModeMusic.setOnClickListener { selectRightMode(2) }
             btnModeYoutube.setOnClickListener { selectRightMode(3) }
-            selectRightMode(1) // 預設右側顯示導航動態區
+            selectRightMode(1)
 
-            // 右下全螢幕切換鍵：在車速模式展開滿版儀表；在導航/音樂/影音模式可直接展開或一鍵啟動全螢幕 App
             v.findViewById<View>(R.id.btnRightFullscreen).setOnClickListener {
                 toggleRightFullscreen()
             }
@@ -530,7 +523,6 @@ class LauncherPagerAdapter(
                 true
             }
 
-            // 右側導航區按鈕
             val btnNav1 = v.findViewById<TextView>(R.id.btnRightNav1)
             btnNav1.text = activity.getSlotLabel("right_nav1", "Google 地圖")
             btnNav1.setOnClickListener {
@@ -551,7 +543,6 @@ class LauncherPagerAdapter(
                 true
             }
 
-            // 右側音樂區按鈕
             v.findViewById<View>(R.id.btnRightPrev)
                 .setOnClickListener { activity.sendMediaKey(KeyEvent.KEYCODE_MEDIA_PREVIOUS) }
             v.findViewById<View>(R.id.btnRightPlay)
@@ -559,7 +550,6 @@ class LauncherPagerAdapter(
             v.findViewById<View>(R.id.btnRightNext)
                 .setOnClickListener { activity.sendMediaKey(KeyEvent.KEYCODE_MEDIA_NEXT) }
 
-            // 右側影音區按鈕
             val btnYt = v.findViewById<TextView>(R.id.btnRightYouTube)
             btnYt.text = activity.getSlotLabel("right_yt", "YouTube")
             btnYt.setOnClickListener {
@@ -609,7 +599,7 @@ class LauncherPagerAdapter(
             params.weight = 1.0f
         } else {
             leftPanel.visibility = View.VISIBLE
-            params.weight = 0.56f
+            params.weight = 0.55f
         }
         rightPanel.layoutParams = params
     }
@@ -659,8 +649,8 @@ class LauncherPagerAdapter(
     fun updateSpeed(kmh: Int) {
         val v = homeHolder?.itemView ?: return
         v.findViewById<TextView>(R.id.tvBigSpeed)?.text = kmh.toString()
-        v.findViewById<TextView>(R.id.tvNavMiniSpeed)?.text = "$kmh km/h"
-        v.findViewById<TextView>(R.id.tvGpsStatus)?.text = "GPS 定位正常 · 即時更新中"
+        v.findViewById<TextView>(R.id.tvHudSpeedVal)?.text = kmh.toString()
+        v.findViewById<TextView>(R.id.tvHudStatus)?.text = "GPS 定位正常 · 即時車速更新中"
     }
 
     fun updateNetworkText(text: String) {

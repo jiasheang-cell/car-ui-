@@ -3,6 +3,6 @@
     <style name="Theme.HIBOXLauncher" parent="Theme.MaterialComponents.DayNight.NoActionBar">
         <item name="android:windowFullscreen">true</item>
         <item name="android:windowNoTitle">true</item>
-        <item name="android:windowBackground">@drawable/bg_split_root</item>
+        <item name="android:windowBackground">@drawable/bg_obsidian_root</item>
     </style>
 </resources>

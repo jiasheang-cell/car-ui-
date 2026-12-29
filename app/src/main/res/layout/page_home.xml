@@ -8,7 +8,7 @@
     android:paddingEnd="14dp"
     android:paddingBottom="10dp">
 
-    <!-- 頂部極簡狀態列 -->
+    <!-- 頂部極簡金屬狀態列 -->
     <LinearLayout
         android:layout_width="match_parent"
         android:layout_height="30dp"
@@ -24,7 +24,7 @@
             android:gravity="center_vertical"
             android:paddingStart="4dp"
             android:text="Wi-Fi 偵測中"
-            android:textColor="#CBD5E1"
+            android:textColor="#D1D5DB"
             android:textSize="12sp"
             android:textStyle="bold" />
 
@@ -62,7 +62,7 @@
             android:paddingStart="10dp"
             android:paddingEnd="10dp"
             android:text="息屏"
-            android:textColor="#F8FAFC"
+            android:textColor="#F3F4F6"
             android:textSize="12sp"
             android:textStyle="bold" />
 
@@ -76,7 +76,7 @@
             android:paddingStart="10dp"
             android:paddingEnd="10dp"
             android:text="設定"
-            android:textColor="#F8FAFC"
+            android:textColor="#F3F4F6"
             android:textSize="12sp"
             android:textStyle="bold" />
 
@@ -89,37 +89,37 @@
             android:paddingStart="10dp"
             android:paddingEnd="10dp"
             android:text="加速"
-            android:textColor="#38BDF8"
+            android:textColor="#FDE047"
             android:textSize="12sp"
             android:textStyle="bold" />
     </LinearLayout>
 
-    <!-- 主畫面：左右雙區分割（左側 常用資訊靜態區 | 右側 動態顯示區） -->
+    <!-- 主畫面：左右 3D 立體雙區（左：常用資訊靜態區 | 右：動態顯示區） -->
     <LinearLayout
         android:layout_width="match_parent"
         android:layout_height="0dp"
         android:layout_weight="1"
         android:orientation="horizontal">
 
-        <!-- ==================== 左側：常用資訊區 (Static Info Zone) ==================== -->
+        <!-- ==================== 左側：3D 金屬質感常用資訊區 ==================== -->
         <LinearLayout
             android:id="@+id/panelLeftContainer"
             android:layout_width="0dp"
             android:layout_height="match_parent"
             android:layout_marginEnd="12dp"
-            android:layout_weight="0.44"
+            android:layout_weight="0.45"
             android:orientation="vertical">
 
-            <!-- 左上：最左側 4 顆垂直分類鈕 + 靜態資訊主卡片 -->
+            <!-- 左上：4 顆 3D 膠囊按鈕 + 3D 炭灰拉絲主卡片 -->
             <LinearLayout
                 android:layout_width="match_parent"
                 android:layout_height="0dp"
                 android:layout_weight="1"
                 android:orientation="horizontal">
 
-                <!-- 4 顆垂直切換圓角膠囊鈕（音樂 / 收音機 / 藍牙 / 時間） -->
+                <!-- 4 顆 3D 立體反光膠囊鈕 -->
                 <LinearLayout
-                    android:layout_width="56dp"
+                    android:layout_width="58dp"
                     android:layout_height="match_parent"
                     android:layout_marginEnd="10dp"
                     android:gravity="center_vertical"
@@ -127,57 +127,57 @@
 
                     <ImageView
                         android:id="@+id/tabLeftMusic"
-                        android:layout_width="52dp"
+                        android:layout_width="56dp"
                         android:layout_height="0dp"
                         android:layout_marginBottom="10dp"
                         android:layout_weight="1"
-                        android:background="@drawable/bg_tab_normal"
+                        android:background="@drawable/bg_pill_3d_normal"
                         android:contentDescription="@null"
-                        android:padding="13dp"
+                        android:padding="14dp"
                         android:src="@drawable/ic_tab_music" />
 
                     <ImageView
                         android:id="@+id/tabLeftRadio"
-                        android:layout_width="52dp"
+                        android:layout_width="56dp"
                         android:layout_height="0dp"
                         android:layout_marginBottom="10dp"
                         android:layout_weight="1"
-                        android:background="@drawable/bg_tab_normal"
+                        android:background="@drawable/bg_pill_3d_normal"
                         android:contentDescription="@null"
-                        android:padding="13dp"
+                        android:padding="14dp"
                         android:src="@drawable/ic_tab_radio" />
 
                     <ImageView
                         android:id="@+id/tabLeftBt"
-                        android:layout_width="52dp"
+                        android:layout_width="56dp"
                         android:layout_height="0dp"
                         android:layout_marginBottom="10dp"
                         android:layout_weight="1"
-                        android:background="@drawable/bg_tab_normal"
+                        android:background="@drawable/bg_pill_3d_normal"
                         android:contentDescription="@null"
-                        android:padding="13dp"
+                        android:padding="14dp"
                         android:src="@drawable/ic_tab_bt" />
 
                     <ImageView
                         android:id="@+id/tabLeftClock"
-                        android:layout_width="52dp"
+                        android:layout_width="56dp"
                         android:layout_height="0dp"
                         android:layout_weight="1"
-                        android:background="@drawable/bg_tab_active"
+                        android:background="@drawable/bg_pill_3d_active"
                         android:contentDescription="@null"
-                        android:padding="13dp"
+                        android:padding="14dp"
                         android:src="@drawable/ic_tab_clock" />
                 </LinearLayout>
 
-                <!-- 左側主資訊卡片（隨 4 顆按鈕即時切換內容） -->
+                <!-- 左側 3D 炭灰金屬外框主資訊卡片 -->
                 <FrameLayout
                     android:layout_width="0dp"
                     android:layout_height="match_parent"
                     android:layout_weight="1"
-                    android:background="@drawable/bg_left_panel"
+                    android:background="@drawable/bg_left_panel_3d"
                     android:padding="14dp">
 
-                    <!-- 分頁 A：時間（指針錶盤 + 大數字時鐘 + 日期） -->
+                    <!-- 分頁 A：豪華 3D 鍍鉻指針錶盤 + 立體陰影大數字時鐘 -->
                     <LinearLayout
                         android:id="@+id/leftViewClock"
                         android:layout_width="match_parent"
@@ -189,17 +189,21 @@
                         <TextView
                             android:layout_width="wrap_content"
                             android:layout_height="wrap_content"
-                            android:text="時間"
-                            android:textColor="#CBD5E1"
+                            android:letterSpacing="0.15"
+                            android:shadowColor="#CC000000"
+                            android:shadowDy="2"
+                            android:shadowRadius="3"
+                            android:text="時  間"
+                            android:textColor="#E5E7EB"
                             android:textSize="14sp"
                             android:textStyle="bold" />
 
                         <com.hibox.carlauncher.AnalogWatchView
                             android:id="@+id/analogWatch"
-                            android:layout_width="136dp"
-                            android:layout_height="136dp"
-                            android:layout_marginTop="10dp"
-                            android:layout_marginBottom="8dp" />
+                            android:layout_width="142dp"
+                            android:layout_height="142dp"
+                            android:layout_marginTop="8dp"
+                            android:layout_marginBottom="6dp" />
 
                         <TextClock
                             android:layout_width="wrap_content"
@@ -207,9 +211,13 @@
                             android:fontFamily="sans-serif-black"
                             android:format12Hour="HH:mm"
                             android:format24Hour="HH:mm"
-                            android:letterSpacing="0.04"
-                            android:textColor="#FFFFFF"
-                            android:textSize="48sp"
+                            android:letterSpacing="0.05"
+                            android:shadowColor="#E6000000"
+                            android:shadowDx="0"
+                            android:shadowDy="4"
+                            android:shadowRadius="6"
+                            android:textColor="#F8FAFC"
+                            android:textSize="50sp"
                             android:textStyle="bold" />
 
                         <TextClock
@@ -218,12 +226,16 @@
                             android:layout_marginTop="2dp"
                             android:format12Hour="yyyy / MM / dd"
                             android:format24Hour="yyyy / MM / dd"
-                            android:textColor="#94A3B8"
+                            android:letterSpacing="0.06"
+                            android:shadowColor="#CC000000"
+                            android:shadowDy="2"
+                            android:shadowRadius="3"
+                            android:textColor="#D1D5DB"
                             android:textSize="15sp"
                             android:textStyle="bold" />
                     </LinearLayout>
 
-                    <!-- 分頁 B：本地/串流音樂快捷控制 -->
+                    <!-- 分頁 B：音樂播放控制 -->
                     <LinearLayout
                         android:id="@+id/leftViewMusic"
                         android:layout_width="match_parent"
@@ -235,9 +247,9 @@
                         <TextView
                             android:layout_width="wrap_content"
                             android:layout_height="wrap_content"
-                            android:text="音樂播放"
+                            android:text="音 樂 播 放"
                             android:textColor="#FDE68A"
-                            android:textSize="18sp"
+                            android:textSize="17sp"
                             android:textStyle="bold" />
 
                         <ImageView
@@ -250,7 +262,7 @@
 
                         <LinearLayout
                             android:layout_width="match_parent"
-                            android:layout_height="46dp"
+                            android:layout_height="48dp"
                             android:gravity="center"
                             android:orientation="horizontal">
 
@@ -260,7 +272,7 @@
                                 android:layout_height="match_parent"
                                 android:layout_marginEnd="8dp"
                                 android:layout_weight="1"
-                                android:background="@drawable/bg_mode_normal"
+                                android:background="@drawable/bg_key_3d_normal"
                                 android:gravity="center"
                                 android:text="⏮"
                                 android:textColor="#FFFFFF"
@@ -272,11 +284,11 @@
                                 android:layout_height="match_parent"
                                 android:layout_marginEnd="8dp"
                                 android:layout_weight="1.2"
-                                android:background="@drawable/bg_action_btn"
+                                android:background="@drawable/bg_action_blue_3d"
                                 android:gravity="center"
                                 android:text="▶ / ⏸"
                                 android:textColor="#FFFFFF"
-                                android:textSize="16sp"
+                                android:textSize="15sp"
                                 android:textStyle="bold" />
 
                             <TextView
@@ -284,7 +296,7 @@
                                 android:layout_width="0dp"
                                 android:layout_height="match_parent"
                                 android:layout_weight="1"
-                                android:background="@drawable/bg_mode_normal"
+                                android:background="@drawable/bg_key_3d_normal"
                                 android:gravity="center"
                                 android:text="⏭"
                                 android:textColor="#FFFFFF"
@@ -296,15 +308,15 @@
                             android:layout_width="match_parent"
                             android:layout_height="40dp"
                             android:layout_marginTop="14dp"
-                            android:background="@drawable/bg_status_pill"
+                            android:background="@drawable/bg_key_3d_normal"
                             android:gravity="center"
                             android:text="開啟音樂 App（長按換 App）"
-                            android:textColor="#E2E8F0"
-                            android:textSize="13sp"
+                            android:textColor="#E5E7EB"
+                            android:textSize="12sp"
                             android:textStyle="bold" />
                     </LinearLayout>
 
-                    <!-- 分頁 C：收音機 / CarPlay 快捷 -->
+                    <!-- 分頁 C：收音機 / CarPlay -->
                     <LinearLayout
                         android:id="@+id/leftViewRadio"
                         android:layout_width="match_parent"
@@ -318,7 +330,7 @@
                             android:layout_height="wrap_content"
                             android:text="收音機 / CarPlay"
                             android:textColor="#FDE68A"
-                            android:textSize="18sp"
+                            android:textSize="17sp"
                             android:textStyle="bold" />
 
                         <ImageView
@@ -332,8 +344,8 @@
                         <TextView
                             android:id="@+id/btnLeftOpenRadio"
                             android:layout_width="match_parent"
-                            android:layout_height="44dp"
-                            android:background="@drawable/bg_action_green"
+                            android:layout_height="46dp"
+                            android:background="@drawable/bg_action_green_3d"
                             android:gravity="center"
                             android:text="開啟 CarPlay / 收音機"
                             android:textColor="#FFFFFF"
@@ -345,7 +357,7 @@
                             android:layout_height="wrap_content"
                             android:layout_marginTop="8dp"
                             android:text="長按上方按鈕可綁定指定 App"
-                            android:textColor="#94A3B8"
+                            android:textColor="#9CA3AF"
                             android:textSize="11sp" />
                     </LinearLayout>
 
@@ -363,7 +375,7 @@
                             android:layout_height="wrap_content"
                             android:text="藍牙與連線"
                             android:textColor="#93C5FD"
-                            android:textSize="18sp"
+                            android:textSize="17sp"
                             android:textStyle="bold" />
 
                         <ImageView
@@ -377,9 +389,9 @@
                         <TextView
                             android:id="@+id/btnLeftOpenBt"
                             android:layout_width="match_parent"
-                            android:layout_height="42dp"
+                            android:layout_height="44dp"
                             android:layout_marginBottom="10dp"
-                            android:background="@drawable/bg_action_btn"
+                            android:background="@drawable/bg_action_blue_3d"
                             android:gravity="center"
                             android:text="開啟藍牙設定"
                             android:textColor="#FFFFFF"
@@ -389,37 +401,35 @@
                         <TextView
                             android:id="@+id/btnLeftOpenWifi"
                             android:layout_width="match_parent"
-                            android:layout_height="42dp"
-                            android:background="@drawable/bg_status_pill"
+                            android:layout_height="44dp"
+                            android:background="@drawable/bg_key_3d_normal"
                             android:gravity="center"
                             android:text="開啟 Wi-Fi 設定"
-                            android:textColor="#E2E8F0"
+                            android:textColor="#E5E7EB"
                             android:textSize="14sp"
                             android:textStyle="bold" />
                     </LinearLayout>
                 </FrameLayout>
             </LinearLayout>
 
-            <!-- 左下：應用主選單 + 4 個使用者自定義 APP 快捷鍵 -->
+            <!-- 左下：3D 應用主選單 + 4 個 3D 圓形自定義 APP 快捷鍵 -->
             <LinearLayout
                 android:layout_width="match_parent"
-                android:layout_height="58dp"
+                android:layout_height="60dp"
                 android:layout_marginTop="10dp"
                 android:gravity="center_vertical"
                 android:orientation="horizontal">
 
-                <!-- 應用主選單 -->
                 <ImageView
                     android:id="@+id/btnAllApps"
-                    android:layout_width="54dp"
-                    android:layout_height="54dp"
+                    android:layout_width="56dp"
+                    android:layout_height="56dp"
                     android:layout_marginEnd="10dp"
-                    android:background="@drawable/bg_dock_btn_square"
+                    android:background="@drawable/bg_key_3d_normal"
                     android:contentDescription="@null"
                     android:padding="13dp"
                     android:src="@drawable/ic_grid_apps" />
 
-                <!-- 4 個自訂 App 快捷槽 -->
                 <LinearLayout
                     android:layout_width="0dp"
                     android:layout_height="match_parent"
@@ -430,10 +440,10 @@
                     <FrameLayout
                         android:id="@+id/dockSlot1"
                         android:layout_width="0dp"
-                        android:layout_height="52dp"
+                        android:layout_height="54dp"
                         android:layout_marginEnd="8dp"
                         android:layout_weight="1"
-                        android:background="@drawable/bg_dock_slot"
+                        android:background="@drawable/bg_circle_3d_slot"
                         android:clickable="true"
                         android:focusable="true">
 
@@ -450,17 +460,17 @@
                             android:layout_height="match_parent"
                             android:gravity="center"
                             android:text="+"
-                            android:textColor="#CBD5E1"
+                            android:textColor="#9CA3AF"
                             android:textSize="22sp" />
                     </FrameLayout>
 
                     <FrameLayout
                         android:id="@+id/dockSlot2"
                         android:layout_width="0dp"
-                        android:layout_height="52dp"
+                        android:layout_height="54dp"
                         android:layout_marginEnd="8dp"
                         android:layout_weight="1"
-                        android:background="@drawable/bg_dock_slot"
+                        android:background="@drawable/bg_circle_3d_slot"
                         android:clickable="true"
                         android:focusable="true">
 
@@ -477,17 +487,17 @@
                             android:layout_height="match_parent"
                             android:gravity="center"
                             android:text="+"
-                            android:textColor="#CBD5E1"
+                            android:textColor="#9CA3AF"
                             android:textSize="22sp" />
                     </FrameLayout>
 
                     <FrameLayout
                         android:id="@+id/dockSlot3"
                         android:layout_width="0dp"
-                        android:layout_height="52dp"
+                        android:layout_height="54dp"
                         android:layout_marginEnd="8dp"
                         android:layout_weight="1"
-                        android:background="@drawable/bg_dock_slot"
+                        android:background="@drawable/bg_circle_3d_slot"
                         android:clickable="true"
                         android:focusable="true">
 
@@ -504,16 +514,16 @@
                             android:layout_height="match_parent"
                             android:gravity="center"
                             android:text="+"
-                            android:textColor="#CBD5E1"
+                            android:textColor="#9CA3AF"
                             android:textSize="22sp" />
                     </FrameLayout>
 
                     <FrameLayout
                         android:id="@+id/dockSlot4"
                         android:layout_width="0dp"
-                        android:layout_height="52dp"
+                        android:layout_height="54dp"
                         android:layout_weight="1"
-                        android:background="@drawable/bg_dock_slot"
+                        android:background="@drawable/bg_circle_3d_slot"
                         android:clickable="true"
                         android:focusable="true">
 
@@ -530,332 +540,338 @@
                             android:layout_height="match_parent"
                             android:gravity="center"
                             android:text="+"
-                            android:textColor="#CBD5E1"
+                            android:textColor="#9CA3AF"
                             android:textSize="22sp" />
                     </FrameLayout>
                 </LinearLayout>
             </LinearLayout>
         </LinearLayout>
 
-        <!-- ==================== 右側：動態顯示區 (Dynamic Display Zone) ==================== -->
+        <!-- ==================== 右側：3D 金屬外框動態顯示區 ==================== -->
         <LinearLayout
             android:id="@+id/panelRightContainer"
             android:layout_width="0dp"
             android:layout_height="match_parent"
-            android:layout_weight="0.56"
+            android:layout_weight="0.55"
             android:orientation="vertical">
 
-            <!-- 右上：動態內容主顯示視窗 -->
-            <FrameLayout
+            <!-- 右上：3D 銀灰金屬外框 + 內凹主視窗 + 底部截圖同款 HUD 狀態條 -->
+            <LinearLayout
                 android:layout_width="match_parent"
                 android:layout_height="0dp"
                 android:layout_weight="1"
-                android:background="@drawable/bg_right_panel"
-                android:padding="18dp">
+                android:background="@drawable/bg_right_panel_3d"
+                android:orientation="vertical"
+                android:padding="2dp">
 
-                <!-- 動態模式 1：導航快捷主控（預設顯示） -->
-                <LinearLayout
-                    android:id="@+id/rightViewNav"
+                <FrameLayout
                     android:layout_width="match_parent"
-                    android:layout_height="match_parent"
-                    android:orientation="vertical"
-                    android:visibility="visible">
+                    android:layout_height="0dp"
+                    android:layout_weight="1"
+                    android:padding="16dp">
 
+                    <!-- 動態模式 1：導航主控 -->
                     <LinearLayout
+                        android:id="@+id/rightViewNav"
                         android:layout_width="match_parent"
-                        android:layout_height="wrap_content"
-                        android:gravity="center_vertical"
-                        android:orientation="horizontal">
+                        android:layout_height="match_parent"
+                        android:orientation="vertical"
+                        android:visibility="visible">
 
                         <TextView
-                            android:layout_width="0dp"
-                            android:layout_height="wrap_content"
-                            android:layout_weight="1"
-                            android:text="動態導航區"
-                            android:textColor="#FFFFFF"
-                            android:textSize="22sp"
-                            android:textStyle="bold" />
-
-                        <TextView
-                            android:id="@+id/tvNavMiniSpeed"
                             android:layout_width="wrap_content"
                             android:layout_height="wrap_content"
-                            android:background="@drawable/bg_status_pill"
-                            android:paddingStart="12dp"
-                            android:paddingTop="4dp"
-                            android:paddingEnd="12dp"
-                            android:paddingBottom="4dp"
-                            android:text="0 km/h"
+                            android:shadowColor="#CC000000"
+                            android:shadowDy="2"
+                            android:shadowRadius="4"
+                            android:text="動態導航顯示區"
+                            android:textColor="#F8FAFC"
+                            android:textSize="21sp"
+                            android:textStyle="bold" />
+
+                        <TextView
+                            android:layout_width="wrap_content"
+                            android:layout_height="wrap_content"
+                            android:layout_marginTop="3dp"
+                            android:text="點擊全螢幕導航 · 長按按鈕可更換導航軟體"
+                            android:textColor="#9CA3AF"
+                            android:textSize="12sp" />
+
+                        <FrameLayout
+                            android:layout_width="match_parent"
+                            android:layout_height="0dp"
+                            android:layout_weight="1">
+
+                            <ImageView
+                                android:layout_width="104dp"
+                                android:layout_height="104dp"
+                                android:layout_gravity="center"
+                                android:contentDescription="@null"
+                                android:src="@drawable/ic_mode_nav" />
+                        </FrameLayout>
+
+                        <LinearLayout
+                            android:layout_width="match_parent"
+                            android:layout_height="52dp"
+                            android:orientation="horizontal">
+
+                            <TextView
+                                android:id="@+id/btnRightNav1"
+                                android:layout_width="0dp"
+                                android:layout_height="match_parent"
+                                android:layout_marginEnd="10dp"
+                                android:layout_weight="1"
+                                android:background="@drawable/bg_action_green_3d"
+                                android:gravity="center"
+                                android:text="Google 地圖"
+                                android:textColor="#FFFFFF"
+                                android:textSize="16sp"
+                                android:textStyle="bold" />
+
+                            <TextView
+                                android:id="@+id/btnRightNav2"
+                                android:layout_width="0dp"
+                                android:layout_height="match_parent"
+                                android:layout_weight="1"
+                                android:background="@drawable/bg_action_blue_3d"
+                                android:gravity="center"
+                                android:text="導航王"
+                                android:textColor="#FFFFFF"
+                                android:textSize="16sp"
+                                android:textStyle="bold" />
+                        </LinearLayout>
+                    </LinearLayout>
+
+                    <!-- 動態模式 2：GPS 車速資訊儀表 -->
+                    <LinearLayout
+                        android:id="@+id/rightViewSpeed"
+                        android:layout_width="match_parent"
+                        android:layout_height="match_parent"
+                        android:gravity="center"
+                        android:orientation="vertical"
+                        android:visibility="gone">
+
+                        <TextView
+                            android:layout_width="wrap_content"
+                            android:layout_height="wrap_content"
+                            android:letterSpacing="0.18"
+                            android:text="GPS 即時車速"
+                            android:textColor="#9CA3AF"
+                            android:textSize="15sp"
+                            android:textStyle="bold" />
+
+                        <TextView
+                            android:id="@+id/tvBigSpeed"
+                            android:layout_width="wrap_content"
+                            android:layout_height="wrap_content"
+                            android:layout_marginTop="4dp"
+                            android:fontFamily="sans-serif-black"
+                            android:shadowColor="#CC000000"
+                            android:shadowDy="5"
+                            android:shadowRadius="8"
+                            android:text="0"
                             android:textColor="#FDE047"
-                            android:textSize="14sp"
+                            android:textSize="100sp"
+                            android:textStyle="bold" />
+
+                        <TextView
+                            android:layout_width="wrap_content"
+                            android:layout_height="wrap_content"
+                            android:text="km / h"
+                            android:textColor="#D1D5DB"
+                            android:textSize="20sp"
                             android:textStyle="bold" />
                     </LinearLayout>
 
-                    <TextView
-                        android:layout_width="wrap_content"
-                        android:layout_height="wrap_content"
-                        android:layout_marginTop="4dp"
-                        android:text="點擊立即全螢幕導航 · 長按下方按鈕更換導航 App"
-                        android:textColor="#94A3B8"
-                        android:textSize="13sp" />
-
-                    <FrameLayout
+                    <!-- 動態模式 3：音樂控台 -->
+                    <LinearLayout
+                        android:id="@+id/rightViewMusic"
                         android:layout_width="match_parent"
-                        android:layout_height="0dp"
-                        android:layout_weight="1">
+                        android:layout_height="match_parent"
+                        android:gravity="center"
+                        android:orientation="vertical"
+                        android:visibility="gone">
+
+                        <TextView
+                            android:layout_width="wrap_content"
+                            android:layout_height="wrap_content"
+                            android:text="動態音樂控制台"
+                            android:textColor="#F8FAFC"
+                            android:textSize="21sp"
+                            android:textStyle="bold" />
 
                         <ImageView
-                            android:layout_width="112dp"
-                            android:layout_height="112dp"
-                            android:layout_gravity="center"
-                            android:alpha="0.88"
+                            android:layout_width="82dp"
+                            android:layout_height="82dp"
+                            android:layout_marginTop="16dp"
+                            android:layout_marginBottom="18dp"
                             android:contentDescription="@null"
-                            android:src="@drawable/ic_mode_nav" />
-                    </FrameLayout>
+                            android:src="@drawable/ic_tab_music" />
 
-                    <LinearLayout
-                        android:layout_width="match_parent"
-                        android:layout_height="56dp"
-                        android:orientation="horizontal">
+                        <LinearLayout
+                            android:layout_width="match_parent"
+                            android:layout_height="56dp"
+                            android:orientation="horizontal">
 
-                        <TextView
-                            android:id="@+id/btnRightNav1"
-                            android:layout_width="0dp"
-                            android:layout_height="match_parent"
-                            android:layout_marginEnd="10dp"
-                            android:layout_weight="1"
-                            android:background="@drawable/bg_action_green"
-                            android:gravity="center"
-                            android:text="Google 地圖"
-                            android:textColor="#FFFFFF"
-                            android:textSize="17sp"
-                            android:textStyle="bold" />
+                            <TextView
+                                android:id="@+id/btnRightPrev"
+                                android:layout_width="0dp"
+                                android:layout_height="match_parent"
+                                android:layout_marginEnd="10dp"
+                                android:layout_weight="1"
+                                android:background="@drawable/bg_key_3d_normal"
+                                android:gravity="center"
+                                android:text="⏮ 上一首"
+                                android:textColor="#FFFFFF"
+                                android:textSize="15sp"
+                                android:textStyle="bold" />
 
-                        <TextView
-                            android:id="@+id/btnRightNav2"
-                            android:layout_width="0dp"
-                            android:layout_height="match_parent"
-                            android:layout_weight="1"
-                            android:background="@drawable/bg_action_btn"
-                            android:gravity="center"
-                            android:text="導航王"
-                            android:textColor="#FFFFFF"
-                            android:textSize="17sp"
-                            android:textStyle="bold" />
+                            <TextView
+                                android:id="@+id/btnRightPlay"
+                                android:layout_width="0dp"
+                                android:layout_height="match_parent"
+                                android:layout_marginEnd="10dp"
+                                android:layout_weight="1.2"
+                                android:background="@drawable/bg_action_blue_3d"
+                                android:gravity="center"
+                                android:text="▶ 播放 / 暫停"
+                                android:textColor="#FFFFFF"
+                                android:textSize="16sp"
+                                android:textStyle="bold" />
+
+                            <TextView
+                                android:id="@+id/btnRightNext"
+                                android:layout_width="0dp"
+                                android:layout_height="match_parent"
+                                android:layout_weight="1"
+                                android:background="@drawable/bg_key_3d_normal"
+                                android:gravity="center"
+                                android:text="下一首 ⏭"
+                                android:textColor="#FFFFFF"
+                                android:textSize="15sp"
+                                android:textStyle="bold" />
+                        </LinearLayout>
                     </LinearLayout>
-                </LinearLayout>
 
-                <!-- 動態模式 2：GPS 車速資訊儀表 -->
+                    <!-- 動態模式 4：YouTube / 影音中心 -->
+                    <LinearLayout
+                        android:id="@+id/rightViewVideo"
+                        android:layout_width="match_parent"
+                        android:layout_height="match_parent"
+                        android:gravity="center"
+                        android:orientation="vertical"
+                        android:visibility="gone">
+
+                        <ImageView
+                            android:layout_width="88dp"
+                            android:layout_height="88dp"
+                            android:contentDescription="@null"
+                            android:src="@drawable/ic_mode_youtube" />
+
+                        <TextView
+                            android:layout_width="wrap_content"
+                            android:layout_height="wrap_content"
+                            android:layout_marginTop="6dp"
+                            android:layout_marginBottom="16dp"
+                            android:text="影音娛樂中心"
+                            android:textColor="#F8FAFC"
+                            android:textSize="20sp"
+                            android:textStyle="bold" />
+
+                        <LinearLayout
+                            android:layout_width="match_parent"
+                            android:layout_height="52dp"
+                            android:orientation="horizontal">
+
+                            <TextView
+                                android:id="@+id/btnRightYouTube"
+                                android:layout_width="0dp"
+                                android:layout_height="match_parent"
+                                android:layout_marginEnd="10dp"
+                                android:layout_weight="1"
+                                android:background="@drawable/bg_key_3d_normal"
+                                android:gravity="center"
+                                android:text="YouTube"
+                                android:textColor="#F87171"
+                                android:textSize="17sp"
+                                android:textStyle="bold" />
+
+                            <TextView
+                                android:id="@+id/btnRightNetflix"
+                                android:layout_width="0dp"
+                                android:layout_height="match_parent"
+                                android:layout_weight="1"
+                                android:background="@drawable/bg_key_3d_normal"
+                                android:gravity="center"
+                                android:text="NETFLIX"
+                                android:textColor="#E50914"
+                                android:textSize="17sp"
+                                android:textStyle="bold" />
+                        </LinearLayout>
+                    </LinearLayout>
+                </FrameLayout>
+
+                <!-- 底部截圖同款 HUD 資訊條（狀態 + 金黃大字時速 + 紅色速限風格） -->
                 <LinearLayout
-                    android:id="@+id/rightViewSpeed"
                     android:layout_width="match_parent"
-                    android:layout_height="match_parent"
-                    android:gravity="center"
-                    android:orientation="vertical"
-                    android:visibility="gone">
+                    android:layout_height="44dp"
+                    android:background="@drawable/bg_hud_strip"
+                    android:gravity="center_vertical"
+                    android:orientation="horizontal"
+                    android:paddingStart="14dp"
+                    android:paddingEnd="14dp">
 
                     <TextView
-                        android:layout_width="wrap_content"
+                        android:id="@+id/tvHudStatus"
+                        android:layout_width="0dp"
                         android:layout_height="wrap_content"
-                        android:letterSpacing="0.15"
-                        android:text="GPS 即時車速"
-                        android:textColor="#38BDF8"
-                        android:textSize="16sp"
+                        android:layout_weight="1"
+                        android:ellipsize="end"
+                        android:maxLines="1"
+                        android:text="GPS 定位待命中"
+                        android:textColor="#D1D5DB"
+                        android:textSize="13sp"
                         android:textStyle="bold" />
 
                     <TextView
-                        android:id="@+id/tvBigSpeed"
+                        android:id="@+id/tvHudSpeedVal"
                         android:layout_width="wrap_content"
                         android:layout_height="wrap_content"
-                        android:layout_marginTop="8dp"
                         android:fontFamily="sans-serif-black"
                         android:text="0"
                         android:textColor="#FDE047"
-                        android:textSize="108sp"
+                        android:textSize="26sp"
                         android:textStyle="bold" />
 
                     <TextView
                         android:layout_width="wrap_content"
                         android:layout_height="wrap_content"
-                        android:text="km / h"
-                        android:textColor="#CBD5E1"
-                        android:textSize="22sp"
+                        android:layout_marginStart="4dp"
+                        android:text="km/h"
+                        android:textColor="#F87171"
+                        android:textSize="12sp"
                         android:textStyle="bold" />
-
-                    <TextView
-                        android:id="@+id/tvGpsStatus"
-                        android:layout_width="wrap_content"
-                        android:layout_height="wrap_content"
-                        android:layout_marginTop="14dp"
-                        android:text="等待 GPS 訊號（行駛中自動更新）"
-                        android:textColor="#94A3B8"
-                        android:textSize="13sp" />
                 </LinearLayout>
+            </LinearLayout>
 
-                <!-- 動態模式 3：右側音樂動態控台 -->
-                <LinearLayout
-                    android:id="@+id/rightViewMusic"
-                    android:layout_width="match_parent"
-                    android:layout_height="match_parent"
-                    android:gravity="center"
-                    android:orientation="vertical"
-                    android:visibility="gone">
-
-                    <TextView
-                        android:layout_width="wrap_content"
-                        android:layout_height="wrap_content"
-                        android:text="動態音樂控制台"
-                        android:textColor="#FFFFFF"
-                        android:textSize="22sp"
-                        android:textStyle="bold" />
-
-                    <TextView
-                        android:layout_width="wrap_content"
-                        android:layout_height="wrap_content"
-                        android:layout_marginTop="4dp"
-                        android:text="直接控制背景音樂 · 點全螢幕鍵開啟音樂 App"
-                        android:textColor="#94A3B8"
-                        android:textSize="13sp" />
-
-                    <ImageView
-                        android:layout_width="86dp"
-                        android:layout_height="86dp"
-                        android:layout_marginTop="20dp"
-                        android:layout_marginBottom="20dp"
-                        android:contentDescription="@null"
-                        android:src="@drawable/ic_tab_music" />
-
-                    <LinearLayout
-                        android:layout_width="match_parent"
-                        android:layout_height="60dp"
-                        android:orientation="horizontal">
-
-                        <TextView
-                            android:id="@+id/btnRightPrev"
-                            android:layout_width="0dp"
-                            android:layout_height="match_parent"
-                            android:layout_marginEnd="10dp"
-                            android:layout_weight="1"
-                            android:background="@drawable/bg_mode_normal"
-                            android:gravity="center"
-                            android:text="⏮ 上一首"
-                            android:textColor="#FFFFFF"
-                            android:textSize="16sp"
-                            android:textStyle="bold" />
-
-                        <TextView
-                            android:id="@+id/btnRightPlay"
-                            android:layout_width="0dp"
-                            android:layout_height="match_parent"
-                            android:layout_marginEnd="10dp"
-                            android:layout_weight="1.2"
-                            android:background="@drawable/bg_action_btn"
-                            android:gravity="center"
-                            android:text="▶ 播放 / 暫停"
-                            android:textColor="#FFFFFF"
-                            android:textSize="17sp"
-                            android:textStyle="bold" />
-
-                        <TextView
-                            android:id="@+id/btnRightNext"
-                            android:layout_width="0dp"
-                            android:layout_height="match_parent"
-                            android:layout_weight="1"
-                            android:background="@drawable/bg_mode_normal"
-                            android:gravity="center"
-                            android:text="下一首 ⏭"
-                            android:textColor="#FFFFFF"
-                            android:textSize="16sp"
-                            android:textStyle="bold" />
-                    </LinearLayout>
-                </LinearLayout>
-
-                <!-- 動態模式 4：YouTube / 影音中心 -->
-                <LinearLayout
-                    android:id="@+id/rightViewVideo"
-                    android:layout_width="match_parent"
-                    android:layout_height="match_parent"
-                    android:gravity="center"
-                    android:orientation="vertical"
-                    android:visibility="gone">
-
-                    <ImageView
-                        android:layout_width="96dp"
-                        android:layout_height="96dp"
-                        android:contentDescription="@null"
-                        android:src="@drawable/ic_mode_youtube" />
-
-                    <TextView
-                        android:layout_width="wrap_content"
-                        android:layout_height="wrap_content"
-                        android:layout_marginTop="8dp"
-                        android:text="影音娛樂中心"
-                        android:textColor="#FFFFFF"
-                        android:textSize="22sp"
-                        android:textStyle="bold" />
-
-                    <TextView
-                        android:layout_width="wrap_content"
-                        android:layout_height="wrap_content"
-                        android:layout_marginTop="4dp"
-                        android:layout_marginBottom="20dp"
-                        android:text="點擊立即全螢幕播放 · 長按可更換綁定影音 App"
-                        android:textColor="#94A3B8"
-                        android:textSize="13sp" />
-
-                    <LinearLayout
-                        android:layout_width="match_parent"
-                        android:layout_height="56dp"
-                        android:orientation="horizontal">
-
-                        <TextView
-                            android:id="@+id/btnRightYouTube"
-                            android:layout_width="0dp"
-                            android:layout_height="match_parent"
-                            android:layout_marginEnd="10dp"
-                            android:layout_weight="1"
-                            android:background="@drawable/bg_mode_normal"
-                            android:gravity="center"
-                            android:text="YouTube"
-                            android:textColor="#F87171"
-                            android:textSize="18sp"
-                            android:textStyle="bold" />
-
-                        <TextView
-                            android:id="@+id/btnRightNetflix"
-                            android:layout_width="0dp"
-                            android:layout_height="match_parent"
-                            android:layout_weight="1"
-                            android:background="@drawable/bg_mode_normal"
-                            android:gravity="center"
-                            android:text="NETFLIX"
-                            android:textColor="#E50914"
-                            android:textSize="18sp"
-                            android:textStyle="bold" />
-                    </LinearLayout>
-                </LinearLayout>
-            </FrameLayout>
-
-            <!-- 右下：動態顯示區全螢幕切換鍵 + 4 顆動態模式切換鍵（車速 / 導航 / 音樂 / YouTube） -->
+            <!-- 右下：3D 反光實體質感全螢幕鍵 + 4 顆 3D 動態模式鍵 -->
             <LinearLayout
                 android:layout_width="match_parent"
-                android:layout_height="58dp"
+                android:layout_height="60dp"
                 android:layout_marginTop="10dp"
                 android:gravity="center_vertical"
                 android:orientation="horizontal">
 
-                <!-- 動態區全螢幕切換鍵 -->
                 <ImageView
                     android:id="@+id/btnRightFullscreen"
-                    android:layout_width="58dp"
-                    android:layout_height="54dp"
+                    android:layout_width="60dp"
+                    android:layout_height="56dp"
                     android:layout_marginEnd="10dp"
-                    android:background="@drawable/bg_dock_btn_square"
+                    android:background="@drawable/bg_key_3d_normal"
                     android:contentDescription="@null"
                     android:padding="13dp"
                     android:src="@drawable/ic_fullscreen" />
 
-                <!-- 4 顆動態模式切換鍵 -->
                 <LinearLayout
                     android:layout_width="0dp"
                     android:layout_height="match_parent"
@@ -866,10 +882,10 @@
                     <ImageView
                         android:id="@+id/btnModeSpeed"
                         android:layout_width="0dp"
-                        android:layout_height="54dp"
+                        android:layout_height="56dp"
                         android:layout_marginEnd="8dp"
                         android:layout_weight="1"
-                        android:background="@drawable/bg_mode_normal"
+                        android:background="@drawable/bg_key_3d_normal"
                         android:contentDescription="@null"
                         android:padding="13dp"
                         android:src="@drawable/ic_mode_speed" />
@@ -877,10 +893,10 @@
                     <ImageView
                         android:id="@+id/btnModeNav"
                         android:layout_width="0dp"
-                        android:layout_height="54dp"
+                        android:layout_height="56dp"
                         android:layout_marginEnd="8dp"
                         android:layout_weight="1"
-                        android:background="@drawable/bg_mode_active"
+                        android:background="@drawable/bg_key_3d_active"
                         android:contentDescription="@null"
                         android:padding="13dp"
                         android:src="@drawable/ic_mode_nav" />
@@ -888,10 +904,10 @@
                     <ImageView
                         android:id="@+id/btnModeMusic"
                         android:layout_width="0dp"
-                        android:layout_height="54dp"
+                        android:layout_height="56dp"
                         android:layout_marginEnd="8dp"
                         android:layout_weight="1"
-                        android:background="@drawable/bg_mode_normal"
+                        android:background="@drawable/bg_key_3d_normal"
                         android:contentDescription="@null"
                         android:padding="13dp"
                         android:src="@drawable/ic_tab_music" />
@@ -899,9 +915,9 @@
                     <ImageView
                         android:id="@+id/btnModeYoutube"
                         android:layout_width="0dp"
-                        android:layout_height="54dp"
+                        android:layout_height="56dp"
                         android:layout_weight="1"
-                        android:background="@drawable/bg_mode_normal"
+                        android:background="@drawable/bg_key_3d_normal"
                         android:contentDescription="@null"
                         android:padding="12dp"
                         android:src="@drawable/ic_mode_youtube" />
