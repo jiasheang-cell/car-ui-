@@ -3,7 +3,7 @@
     android:id="@+id/rootContainer"
     android:layout_width="match_parent"
     android:layout_height="match_parent"
-    android:background="@drawable/bg_blue_gradient">
+    android:background="@drawable/bg_oem_dark">
 
     <androidx.viewpager2.widget.ViewPager2
         android:id="@+id/viewPager"
@@ -25,25 +25,25 @@
         <TextClock
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
+            android:fontFamily="sans-serif-light"
             android:format12Hour="HH:mm"
             android:format24Hour="HH:mm"
-            android:textColor="#66FFFFFF"
-            android:textSize="96sp"
-            android:textStyle="bold" />
+            android:textColor="#80FFFFFF"
+            android:textSize="108sp" />
 
         <TextClock
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
             android:layout_marginTop="8dp"
-            android:format12Hour="yyyy-MM-dd  EEEE"
-            android:format24Hour="yyyy-MM-dd  EEEE"
-            android:textColor="#44FFFFFF"
+            android:format12Hour="yyyy / MM / dd   EEEE"
+            android:format24Hour="yyyy / MM / dd   EEEE"
+            android:textColor="#4DFFFFFF"
             android:textSize="22sp" />
 
         <TextView
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
-            android:layout_marginTop="36dp"
+            android:layout_marginTop="40dp"
             android:text="輕觸螢幕任意處喚醒"
             android:textColor="#33FFFFFF"
             android:textSize="14sp" />

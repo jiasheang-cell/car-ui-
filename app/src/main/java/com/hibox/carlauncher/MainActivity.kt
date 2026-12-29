@@ -30,13 +30,13 @@ import android.widget.Toast
 import androidx.activity.OnBackPressedCallback
 import androidx.appcompat.app.AlertDialog
 import androidx.appcompat.app.AppCompatActivity
-import androidx.cardview.widget.CardView
 import androidx.core.view.WindowCompat
 import androidx.core.view.WindowInsetsCompat
 import androidx.core.view.WindowInsetsControllerCompat
 import androidx.recyclerview.widget.GridLayoutManager
 import androidx.recyclerview.widget.RecyclerView
 import androidx.viewpager2.widget.ViewPager2
+import com.google.android.material.card.MaterialCardView
 
 class MainActivity : AppCompatActivity() {
 
@@ -45,11 +45,12 @@ class MainActivity : AppCompatActivity() {
     private lateinit var screenSaverOverlay: View
     private lateinit var pagerAdapter: LauncherPagerAdapter
 
-    private val prefs by lazy { getSharedPreferences("launcher_v4", Context.MODE_PRIVATE) }
+    private val prefs by lazy { getSharedPreferences("launcher_v5", Context.MODE_PRIVATE) }
     private var connectivityManager: ConnectivityManager? = null
     private var networkCallback: ConnectivityManager.NetworkCallback? = null
 
-    var isNightMode: Boolean = false
+    // v5 預設採用原廠深色車機座艙模式（最耐看、不刺眼），可一鍵切日間明亮模式
+    var isDarkMode: Boolean = true
         private set
 
     override fun onCreate(savedInstanceState: Bundle?) {
@@ -61,7 +62,7 @@ class MainActivity : AppCompatActivity() {
         viewPager = findViewById(R.id.viewPager)
         screenSaverOverlay = findViewById(R.id.screenSaverOverlay)
 
-        isNightMode = prefs.getBoolean("night_mode", false)
+        isDarkMode = prefs.getBoolean("dark_mode", true)
         applyRootBackground()
 
         screenSaverOverlay.setOnClickListener {
@@ -119,15 +120,15 @@ class MainActivity : AppCompatActivity() {
 
     private fun applyRootBackground() {
         rootContainer.setBackgroundResource(
-            if (isNightMode) R.drawable.bg_night_gradient else R.drawable.bg_blue_gradient
+            if (isDarkMode) R.drawable.bg_oem_dark else R.drawable.bg_oem_day
         )
     }
 
-    fun toggleNightMode() {
-        isNightMode = !isNightMode
-        prefs.edit().putBoolean("night_mode", isNightMode).apply()
+    fun toggleThemeMode() {
+        isDarkMode = !isDarkMode
+        prefs.edit().putBoolean("dark_mode", isDarkMode).apply()
         applyRootBackground()
-        pagerAdapter.applyThemeToHome(isNightMode)
+        pagerAdapter.applyThemeToHome(isDarkMode)
     }
 
     fun showScreenSaver() {
@@ -212,7 +213,6 @@ class MainActivity : AppCompatActivity() {
         tv.setTextSize(TypedValue.COMPLEX_UNIT_SP, baseSp * getGlobalFontScale())
     }
 
-    // === 單一卡片自訂視窗（所有主畫面卡片皆可使用） ===
     fun showCardCustomizeDialog(
         key: String,
         dialogTitle: String,
@@ -244,7 +244,8 @@ class MainActivity : AppCompatActivity() {
             container.addView(TextView(this).apply { text = "顯示文字：" })
             etText = EditText(this).apply {
                 setText(currentText)
-                setSingleLine(true)
+                setSingleLine(false)
+                maxLines = 2
             }
             container.addView(etText)
         }
@@ -268,7 +269,6 @@ class MainActivity : AppCompatActivity() {
         container.addView(lblFont)
         container.addView(sbFont)
 
-        // 方框比例 0.5x ~ 2.5x (step 0.1 -> max 20)
         val lblWeight = TextView(this).apply {
             text = "$weightLabel：${String.format("%.1f", currentWeight)}x"
             setPadding(0, 20, 0, 4)
@@ -337,7 +337,6 @@ class MainActivity : AppCompatActivity() {
             .show()
     }
 
-    // === 全介面整體排版與字體調整視窗（頂部「📐 排版」按鈕） ===
     fun showGlobalLayoutDialog() {
         val scroll = ScrollView(this)
         val container = LinearLayout(this).apply {
@@ -349,8 +348,8 @@ class MainActivity : AppCompatActivity() {
         val curFontScale = getGlobalFontScale()
         val curColLeft = getBoxWeight("col_left", 1.15f)
         val curColCenter = getBoxWeight("card_center_nav", 1.35f)
-        val curColRight = getBoxWeight("col_right", 0.85f)
-        val curDockRatio = getBoxWeight("row_dock", 1.05f)
+        val curColRight = getBoxWeight("col_right", 0.95f)
+        val curDockRatio = getBoxWeight("row_dock", 1.0f)
 
         fun addSlider(title: String, minVal: Float, maxVal: Float, curVal: Float, suffix: String): SeekBar {
             val steps = ((maxVal - minVal) * 10).toInt().coerceAtLeast(1)
@@ -378,7 +377,7 @@ class MainActivity : AppCompatActivity() {
         val sbFontScale = addSlider("全介面字體整體縮放", 0.7f, 1.5f, curFontScale, "x")
         val sbLeft = addSlider("左欄寬度（時間／音樂）", 0.6f, 2.0f, curColLeft, "x")
         val sbCenter = addSlider("中欄寬度（導航主控）", 0.6f, 2.2f, curColCenter, "x")
-        val sbRight = addSlider("右欄寬度（Wi-Fi／藍牙等）", 0.5f, 1.8f, curColRight, "x")
+        val sbRight = addSlider("右欄寬度（2x2 快捷方塊）", 0.5f, 1.8f, curColRight, "x")
         val sbDock = addSlider("底部列高度（CarPlay 等）", 0.6f, 2.0f, curDockRatio, "x")
 
         AlertDialog.Builder(this)
@@ -396,8 +395,8 @@ class MainActivity : AppCompatActivity() {
                 Toast.makeText(this, "已套用全介面排版設定", Toast.LENGTH_SHORT).show()
             }
             .setNeutralButton("一鍵全部還原") { _, _ ->
-                val night = isNightMode
-                prefs.edit().clear().putBoolean("night_mode", night).apply()
+                val dark = isDarkMode
+                prefs.edit().clear().putBoolean("dark_mode", dark).apply()
                 pagerAdapter.applyAllStylesToHome()
                 Toast.makeText(this, "已還原全部預設排版與文字", Toast.LENGTH_SHORT).show()
             }
@@ -511,12 +510,12 @@ class MainActivity : AppCompatActivity() {
 
     fun getNetworkStatusText(): String {
         val cm = getSystemService(Context.CONNECTIVITY_SERVICE) as ConnectivityManager
-        val network = cm.activeNetwork ?: return "📶 未連線網路"
-        val caps = cm.getNetworkCapabilities(network) ?: return "📶 未連線網路"
+        val network = cm.activeNetwork ?: return "📶  未連線網路"
+        val caps = cm.getNetworkCapabilities(network) ?: return "📶  未連線網路"
         return when {
-            caps.hasTransport(NetworkCapabilities.TRANSPORT_WIFI) -> "📶 Wi-Fi 已連線"
-            caps.hasTransport(NetworkCapabilities.TRANSPORT_CELLULAR) -> "📶 行動網路已連線"
-            else -> "📶 網路已連線"
+            caps.hasTransport(NetworkCapabilities.TRANSPORT_WIFI) -> "📶  Wi-Fi 已連線"
+            caps.hasTransport(NetworkCapabilities.TRANSPORT_CELLULAR) -> "📶  行動網路已連線"
+            else -> "📶  網路已連線"
         }
     }
 
@@ -563,7 +562,6 @@ class LauncherPagerAdapter(
             homeHolder = holder
             val v = holder.itemView
 
-            // 頂部快捷列
             v.findViewById<TextView>(R.id.tvWifiStatus).apply {
                 text = activity.getNetworkStatusText()
                 setOnClickListener { activity.openSystemSettings(Settings.ACTION_WIFI_SETTINGS) }
@@ -577,14 +575,14 @@ class LauncherPagerAdapter(
             v.findViewById<View>(R.id.btnUiTune)
                 .setOnClickListener { activity.showGlobalLayoutDialog() }
             v.findViewById<View>(R.id.btnNightMode)
-                .setOnClickListener { activity.toggleNightMode() }
+                .setOnClickListener { activity.toggleThemeMode() }
             v.findViewById<View>(R.id.btnScreenOff)
                 .setOnClickListener { activity.showScreenSaver() }
             v.findViewById<View>(R.id.btnBoost)
                 .setOnClickListener { activity.boostMemory() }
 
-            // 1. 左上：時間卡片（長按可調時間字體與高度比例）
-            val cardClock = v.findViewById<CardView>(R.id.cardClock)
+            // 1. 左上：時間卡片
+            val cardClock = v.findViewById<MaterialCardView>(R.id.cardClock)
             val tcTime = v.findViewById<TextClock>(R.id.tcTime)
             cardClock.setOnLongClickListener {
                 activity.showCardCustomizeDialog(
@@ -592,10 +590,10 @@ class LauncherPagerAdapter(
                     dialogTitle = "時間卡片",
                     allowTextEdit = false,
                     defaultText = "",
-                    defaultSp = 40f,
-                    minSp = 22,
-                    maxSp = 64,
-                    defaultWeight = 1.0f,
+                    defaultSp = 54f,
+                    minSp = 28,
+                    maxSp = 76,
+                    defaultWeight = 1.1f,
                     weightLabel = "卡片高度比例",
                     allowAppBind = false,
                     targetBox = cardClock,
@@ -604,8 +602,8 @@ class LauncherPagerAdapter(
                 true
             }
 
-            // 2. 左下：音樂控制卡片（長按可調按鈕文字與高度比例）
-            val cardMusic = v.findViewById<CardView>(R.id.cardMusic)
+            // 2. 左下：音樂控制卡片
+            val cardMusic = v.findViewById<MaterialCardView>(R.id.cardMusic)
             val btnPrev = v.findViewById<TextView>(R.id.btnPrev)
             val btnPlayPause = v.findViewById<TextView>(R.id.btnPlayPause)
             val btnNext = v.findViewById<TextView>(R.id.btnNext)
@@ -618,10 +616,10 @@ class LauncherPagerAdapter(
                     dialogTitle = "音樂控制卡片",
                     allowTextEdit = false,
                     defaultText = "",
-                    defaultSp = 18f,
+                    defaultSp = 20f,
                     minSp = 12,
-                    maxSp = 34,
-                    defaultWeight = 1.0f,
+                    maxSp = 36,
+                    defaultWeight = 0.95f,
                     weightLabel = "卡片高度比例",
                     allowAppBind = false,
                     targetBox = cardMusic,
@@ -630,18 +628,18 @@ class LauncherPagerAdapter(
                 true
             }
 
-            // 3. 中欄：導航主控卡片（長按卡片本體可調標題字體與中欄寬度；長按下方兩按鈕可調文字/大小/App）
-            val cardCenterNav = v.findViewById<CardView>(R.id.cardCenterNav)
+            // 3. 中欄：導航主控卡片
+            val cardCenterNav = v.findViewById<MaterialCardView>(R.id.cardCenterNav)
             val tvNavTitle = v.findViewById<TextView>(R.id.tvNavTitle)
             cardCenterNav.setOnLongClickListener {
                 activity.showCardCustomizeDialog(
                     key = "card_center_nav",
                     dialogTitle = "中央導航卡片",
                     allowTextEdit = true,
-                    defaultText = "導航主控",
-                    defaultSp = 22f,
+                    defaultText = "🧭  導航主控",
+                    defaultSp = 24f,
                     minSp = 14,
-                    maxSp = 36,
+                    maxSp = 38,
                     defaultWeight = 1.35f,
                     weightLabel = "中欄寬度比例",
                     allowAppBind = false,
@@ -658,7 +656,7 @@ class LauncherPagerAdapter(
                 title = "導航按鈕 1",
                 defaultPkg = "com.google.android.apps.maps",
                 defaultText = "Google 地圖",
-                defaultSp = 15f,
+                defaultSp = 17f,
                 weightLabel = "按鈕寬度比例"
             )
             setupAppButton(
@@ -668,19 +666,20 @@ class LauncherPagerAdapter(
                 title = "導航按鈕 2",
                 defaultPkg = "com.kingwaytek.naviking3d",
                 defaultText = "導航王",
-                defaultSp = 15f,
+                defaultSp = 17f,
                 weightLabel = "按鈕寬度比例"
             )
 
-            // 4. 右欄 4 張卡片：Wi-Fi、藍牙、媒體、設定（全部皆可長按調文字與高度大小）
+            // 4. 右欄 2x2 快捷方塊
             setupSystemCard(
                 card = v.findViewById(R.id.cardWifi),
                 tv = v.findViewById(R.id.tvWifiCard),
                 key = "card_wifi",
                 title = "Wi-Fi",
-                defaultText = "📶  Wi-Fi",
-                defaultSp = 17f,
-                weightLabel = "方框高度比例"
+                defaultText = "📶
+Wi-Fi",
+                defaultSp = 18f,
+                weightLabel = "方框寬度比例"
             ) { activity.openSystemSettings(Settings.ACTION_WIFI_SETTINGS) }
 
             setupSystemCard(
@@ -688,9 +687,10 @@ class LauncherPagerAdapter(
                 tv = v.findViewById(R.id.tvBluetooth),
                 key = "card_bt",
                 title = "藍牙",
-                defaultText = "藍牙",
-                defaultSp = 17f,
-                weightLabel = "方框高度比例"
+                defaultText = "🔷
+藍牙",
+                defaultSp = 18f,
+                weightLabel = "方框寬度比例"
             ) { activity.openSystemSettings(Settings.ACTION_BLUETOOTH_SETTINGS) }
 
             setupAppButton(
@@ -699,9 +699,10 @@ class LauncherPagerAdapter(
                 key = "slot_media",
                 title = "媒體",
                 defaultPkg = "com.spotify.music",
-                defaultText = "📁  媒體",
-                defaultSp = 17f,
-                weightLabel = "方框高度比例"
+                defaultText = "📁
+媒體",
+                defaultSp = 18f,
+                weightLabel = "方框寬度比例"
             )
 
             setupSystemCard(
@@ -709,13 +710,14 @@ class LauncherPagerAdapter(
                 tv = v.findViewById(R.id.tvSettings),
                 key = "card_settings",
                 title = "設定",
-                defaultText = "⚙  設定",
-                defaultSp = 17f,
-                weightLabel = "方框高度比例"
+                defaultText = "⚙
+設定",
+                defaultSp = 18f,
+                weightLabel = "方框寬度比例"
             ) { activity.openSystemSettings(Settings.ACTION_SETTINGS) }
 
-            // 5. 底部列 5 張卡片：CarPlay、YouTube、NETFLIX、Music、全部應用（全部皆可長按調文字與寬度大小）
-            val cardCarPlay = v.findViewById<CardView>(R.id.cardSlotCarPlay)
+            // 5. 底部列 5 張卡片
+            val cardCarPlay = v.findViewById<MaterialCardView>(R.id.cardSlotCarPlay)
             val tvCarPlay = v.findViewById<TextView>(R.id.tvSlotCarPlay)
             cardCarPlay.setOnClickListener { activity.launchCarPlay("slot_carplay") }
             cardCarPlay.setOnLongClickListener {
@@ -724,7 +726,7 @@ class LauncherPagerAdapter(
                     dialogTitle = "CarPlay",
                     allowTextEdit = true,
                     defaultText = "CarPlay",
-                    defaultSp = 19f,
+                    defaultSp = 20f,
                     minSp = 12,
                     maxSp = 34,
                     defaultWeight = 1.0f,
@@ -743,7 +745,7 @@ class LauncherPagerAdapter(
                 title = "底部按鈕 1",
                 defaultPkg = "com.google.android.youtube",
                 defaultText = "YouTube",
-                defaultSp = 19f,
+                defaultSp = 20f,
                 weightLabel = "方框寬度比例"
             )
             setupAppButton(
@@ -753,7 +755,7 @@ class LauncherPagerAdapter(
                 title = "底部按鈕 2",
                 defaultPkg = "com.netflix.mediaclient",
                 defaultText = "NETFLIX",
-                defaultSp = 19f,
+                defaultSp = 20f,
                 weightLabel = "方框寬度比例"
             )
             setupAppButton(
@@ -763,7 +765,7 @@ class LauncherPagerAdapter(
                 title = "底部按鈕 3",
                 defaultPkg = "com.google.android.apps.youtube.music",
                 defaultText = "Music",
-                defaultSp = 19f,
+                defaultSp = 20f,
                 weightLabel = "方框寬度比例"
             )
 
@@ -773,12 +775,12 @@ class LauncherPagerAdapter(
                 key = "card_all_apps",
                 title = "全部應用",
                 defaultText = "全部應用 ▲",
-                defaultSp = 18f,
+                defaultSp = 19f,
                 weightLabel = "方框寬度比例"
             ) { onSwitchPage(1) }
 
             applyAllStylesToHome()
-            applyThemeToHome(activity.isNightMode)
+            applyThemeToHome(activity.isDarkMode)
 
         } else if (holder is AppsViewHolder) {
             val v = holder.itemView
@@ -799,7 +801,7 @@ class LauncherPagerAdapter(
     }
 
     private fun setupSystemCard(
-        card: CardView,
+        card: MaterialCardView,
         tv: TextView,
         key: String,
         title: String,
@@ -864,48 +866,49 @@ class LauncherPagerAdapter(
     fun applyAllStylesToHome() {
         val v = homeHolder?.itemView ?: return
 
-        // 全域欄位與底部高度比例
         activity.applyWeight(v.findViewById(R.id.colLeft), activity.getBoxWeight("col_left", 1.15f))
         activity.applyWeight(v.findViewById(R.id.cardCenterNav), activity.getBoxWeight("card_center_nav", 1.35f))
-        activity.applyWeight(v.findViewById(R.id.colRight), activity.getBoxWeight("col_right", 0.85f))
-        activity.applyWeight(v.findViewById(R.id.rowDock), activity.getBoxWeight("row_dock", 1.05f))
+        activity.applyWeight(v.findViewById(R.id.colRight), activity.getBoxWeight("col_right", 0.95f))
+        activity.applyWeight(v.findViewById(R.id.rowDock), activity.getBoxWeight("row_dock", 1.0f))
 
         // 左欄
-        val cardClock = v.findViewById<CardView>(R.id.cardClock)
-        activity.applyWeight(cardClock, activity.getBoxWeight("card_clock", 1.0f))
-        activity.applyScaledTextSize(v.findViewById(R.id.tcTime), activity.getTextSizeSp("card_clock", 40f))
-        activity.applyScaledTextSize(v.findViewById(R.id.tcDate), 13f)
+        activity.applyWeight(v.findViewById(R.id.cardClock), activity.getBoxWeight("card_clock", 1.1f))
+        activity.applyScaledTextSize(v.findViewById(R.id.tcTime), activity.getTextSizeSp("card_clock", 54f))
+        activity.applyScaledTextSize(v.findViewById(R.id.tcDate), 15f)
 
-        val cardMusic = v.findViewById<CardView>(R.id.cardMusic)
-        val musicSp = activity.getTextSizeSp("card_music", 18f)
-        activity.applyWeight(cardMusic, activity.getBoxWeight("card_music", 1.0f))
-        activity.applyScaledTextSize(v.findViewById(R.id.tvMusicHint), 13f)
+        val musicSp = activity.getTextSizeSp("card_music", 20f)
+        activity.applyWeight(v.findViewById(R.id.cardMusic), activity.getBoxWeight("card_music", 0.95f))
+        activity.applyScaledTextSize(v.findViewById(R.id.tvMusicHint), 14f)
         activity.applyScaledTextSize(v.findViewById(R.id.btnPrev), musicSp)
         activity.applyScaledTextSize(v.findViewById(R.id.btnPlayPause), musicSp)
         activity.applyScaledTextSize(v.findViewById(R.id.btnNext), musicSp)
 
         // 中欄
         v.findViewById<TextView>(R.id.tvNavTitle).apply {
-            text = activity.getCustomText("card_center_nav", "導航主控")
-            activity.applyScaledTextSize(this, activity.getTextSizeSp("card_center_nav", 22f))
+            text = activity.getCustomText("card_center_nav", "🧭  導航主控")
+            activity.applyScaledTextSize(this, activity.getTextSizeSp("card_center_nav", 24f))
         }
-        activity.applyScaledTextSize(v.findViewById(R.id.tvNavSub), 12f)
+        activity.applyScaledTextSize(v.findViewById(R.id.tvNavSub), 13f)
 
-        applyOne(v.findViewById(R.id.btnSlotNav1), v.findViewById(R.id.btnSlotNav1), "slot_nav1", "Google 地圖", 15f, 1.0f)
-        applyOne(v.findViewById(R.id.btnSlotNav2), v.findViewById(R.id.btnSlotNav2), "slot_nav2", "導航王", 15f, 1.0f)
+        applyOne(v.findViewById(R.id.btnSlotNav1), v.findViewById(R.id.btnSlotNav1), "slot_nav1", "Google 地圖", 17f, 1.0f)
+        applyOne(v.findViewById(R.id.btnSlotNav2), v.findViewById(R.id.btnSlotNav2), "slot_nav2", "導航王", 17f, 1.0f)
 
-        // 右欄
-        applyOne(v.findViewById(R.id.cardWifi), v.findViewById(R.id.tvWifiCard), "card_wifi", "📶  Wi-Fi", 17f, 1.0f)
-        applyOne(v.findViewById(R.id.cardBluetooth), v.findViewById(R.id.tvBluetooth), "card_bt", "藍牙", 17f, 1.0f)
-        applyOne(v.findViewById(R.id.cardSlotMedia), v.findViewById(R.id.tvSlotMedia), "slot_media", "📁  媒體", 17f, 1.0f)
-        applyOne(v.findViewById(R.id.cardSettings), v.findViewById(R.id.tvSettings), "card_settings", "⚙  設定", 17f, 1.0f)
+        // 右欄 2x2
+        applyOne(v.findViewById(R.id.cardWifi), v.findViewById(R.id.tvWifiCard), "card_wifi", "📶
+Wi-Fi", 18f, 1.0f)
+        applyOne(v.findViewById(R.id.cardBluetooth), v.findViewById(R.id.tvBluetooth), "card_bt", "🔷
+藍牙", 18f, 1.0f)
+        applyOne(v.findViewById(R.id.cardSlotMedia), v.findViewById(R.id.tvSlotMedia), "slot_media", "📁
+媒體", 18f, 1.0f)
+        applyOne(v.findViewById(R.id.cardSettings), v.findViewById(R.id.tvSettings), "card_settings", "⚙
+設定", 18f, 1.0f)
 
         // 底部列
-        applyOne(v.findViewById(R.id.cardSlotCarPlay), v.findViewById(R.id.tvSlotCarPlay), "slot_carplay", "CarPlay", 19f, 1.0f)
-        applyOne(v.findViewById(R.id.cardSlotDock1), v.findViewById(R.id.tvSlotDock1), "slot_dock1", "YouTube", 19f, 1.0f)
-        applyOne(v.findViewById(R.id.cardSlotDock2), v.findViewById(R.id.tvSlotDock2), "slot_dock2", "NETFLIX", 19f, 1.0f)
-        applyOne(v.findViewById(R.id.cardSlotDock3), v.findViewById(R.id.tvSlotDock3), "slot_dock3", "Music", 19f, 1.0f)
-        applyOne(v.findViewById(R.id.cardAllApps), v.findViewById(R.id.tvAllApps), "card_all_apps", "全部應用 ▲", 18f, 1.0f)
+        applyOne(v.findViewById(R.id.cardSlotCarPlay), v.findViewById(R.id.tvSlotCarPlay), "slot_carplay", "CarPlay", 20f, 1.0f)
+        applyOne(v.findViewById(R.id.cardSlotDock1), v.findViewById(R.id.tvSlotDock1), "slot_dock1", "YouTube", 20f, 1.0f)
+        applyOne(v.findViewById(R.id.cardSlotDock2), v.findViewById(R.id.tvSlotDock2), "slot_dock2", "NETFLIX", 20f, 1.0f)
+        applyOne(v.findViewById(R.id.cardSlotDock3), v.findViewById(R.id.tvSlotDock3), "slot_dock3", "Music", 20f, 1.0f)
+        applyOne(v.findViewById(R.id.cardAllApps), v.findViewById(R.id.tvAllApps), "card_all_apps", "全部應用 ▲", 19f, 1.0f)
     }
 
     private fun applyOne(
@@ -929,26 +932,35 @@ class LauncherPagerAdapter(
         appGridAdapter?.updateItems(activity.getInstalledLaunchableApps())
     }
 
-    fun applyThemeToHome(night: Boolean) {
+    fun applyThemeToHome(dark: Boolean) {
         val v = homeHolder?.itemView ?: return
-        val cardBg = if (night) Color.parseColor("#CC1E293B") else Color.parseColor("#E6FFFFFF")
-        val musicBg = if (night) Color.parseColor("#B31E293B") else Color.parseColor("#D9FFFFFF")
-        val primaryText = if (night) Color.parseColor("#F8FAFC") else Color.parseColor("#0F172A")
-        val secondaryText = if (night) Color.parseColor("#CBD5E1") else Color.parseColor("#475569")
+        val cardBg = if (dark) Color.parseColor("#E6162033") else Color.parseColor("#F2FFFFFF")
+        val strokeCol = if (dark) Color.parseColor("#26FFFFFF") else Color.parseColor("#1F0F172A")
+        val primaryText = if (dark) Color.parseColor("#F8FAFC") else Color.parseColor("#0F172A")
+        val secondaryText = if (dark) Color.parseColor("#94A3B8") else Color.parseColor("#475569")
+        val topText = if (dark) Color.parseColor("#E2E8F0") else Color.parseColor("#0F172A")
 
-        v.findViewById<CardView>(R.id.cardClock).setCardBackgroundColor(cardBg)
-        v.findViewById<CardView>(R.id.cardMusic).setCardBackgroundColor(musicBg)
-        v.findViewById<CardView>(R.id.cardWifi).setCardBackgroundColor(cardBg)
-        v.findViewById<CardView>(R.id.cardBluetooth).setCardBackgroundColor(cardBg)
-        v.findViewById<CardView>(R.id.cardSlotMedia).setCardBackgroundColor(cardBg)
-        v.findViewById<CardView>(R.id.cardSettings).setCardBackgroundColor(cardBg)
+        val glassCards = listOf(
+            R.id.cardClock, R.id.cardMusic,
+            R.id.cardWifi, R.id.cardBluetooth, R.id.cardSlotMedia, R.id.cardSettings,
+            R.id.cardSlotDock1, R.id.cardSlotDock3
+        )
+        for (id in glassCards) {
+            v.findViewById<MaterialCardView>(id).apply {
+                setCardBackgroundColor(cardBg)
+                strokeColor = strokeCol
+            }
+        }
 
+        v.findViewById<TextView>(R.id.tvWifiStatus).setTextColor(topText)
         v.findViewById<TextClock>(R.id.tcTime).setTextColor(primaryText)
         v.findViewById<TextClock>(R.id.tcDate).setTextColor(secondaryText)
         v.findViewById<TextView>(R.id.tvMusicHint).setTextColor(secondaryText)
+        v.findViewById<TextView>(R.id.btnPrev).setTextColor(primaryText)
+        v.findViewById<TextView>(R.id.btnNext).setTextColor(primaryText)
         v.findViewById<TextView>(R.id.tvSlotMedia).setTextColor(primaryText)
-        v.findViewById<TextView>(R.id.tvSettings).setTextColor(primaryText)
-        v.findViewById<TextView>(R.id.btnNightMode).text = if (night) "☀ 日間" else "🌙 夜間"
+        v.findViewById<TextView>(R.id.tvSettings).setTextColor(secondaryText)
+        v.findViewById<TextView>(R.id.btnNightMode).text = if (dark) "☀ 日間" else "🌙 夜間"
     }
 
     class HomeViewHolder(view: View) : RecyclerView.ViewHolder(view)
