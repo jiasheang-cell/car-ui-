@@ -10,7 +10,7 @@
         android:layout_width="match_parent"
         android:layout_height="match_parent" />
 
-    <!-- 一鍵息屏時鐘遮罩（夜間行車防刺眼，輕觸任意處喚醒） -->
+    <!-- 一鍵息屏時鐘遮罩 -->
     <LinearLayout
         android:id="@+id/screenSaverOverlay"
         android:layout_width="match_parent"
