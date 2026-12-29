@@ -10,7 +10,7 @@
         android:layout_height="wrap_content"
         android:layout_marginBottom="10dp"
         android:gravity="center"
-        android:text="全部應用程式（長按任一卡片可開啟應用程式資訊）"
+        android:text="全部應用程式（長按任一卡片可開啟系統資訊）"
         android:textColor="#94A3B8"
         android:textSize="13sp" />
 

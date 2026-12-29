@@ -1,9 +1,14 @@
 package com.hibox.carlauncher
 
+import android.Manifest
 import android.app.ActivityManager
 import android.content.Context
 import android.content.Intent
+import android.content.pm.PackageManager
 import android.graphics.drawable.Drawable
+import android.location.Location
+import android.location.LocationListener
+import android.location.LocationManager
 import android.media.AudioManager
 import android.net.ConnectivityManager
 import android.net.Network
@@ -11,55 +16,45 @@ import android.net.NetworkCapabilities
 import android.net.Uri
 import android.os.Bundle
 import android.provider.Settings
-import android.util.TypedValue
+import android.view.KeyEvent
 import android.view.LayoutInflater
 import android.view.View
 import android.view.ViewGroup
-import android.widget.Button
-import android.widget.EditText
-import android.widget.FrameLayout
 import android.widget.ImageView
 import android.widget.LinearLayout
-import android.widget.ScrollView
-import android.widget.SeekBar
 import android.widget.TextView
 import android.widget.Toast
 import androidx.activity.OnBackPressedCallback
 import androidx.appcompat.app.AlertDialog
 import androidx.appcompat.app.AppCompatActivity
+import androidx.core.app.ActivityCompat
+import androidx.core.content.ContextCompat
 import androidx.core.view.WindowCompat
 import androidx.core.view.WindowInsetsCompat
 import androidx.core.view.WindowInsetsControllerCompat
 import androidx.recyclerview.widget.GridLayoutManager
 import androidx.recyclerview.widget.RecyclerView
 import androidx.viewpager2.widget.ViewPager2
+import kotlin.math.roundToInt
 
-class MainActivity : AppCompatActivity() {
+class MainActivity : AppCompatActivity(), LocationListener {
 
-    private lateinit var rootContainer: FrameLayout
     private lateinit var viewPager: ViewPager2
     private lateinit var screenSaverOverlay: View
     private lateinit var pagerAdapter: LauncherPagerAdapter
 
-    private val prefs by lazy { getSharedPreferences("launcher_v6_jhy", Context.MODE_PRIVATE) }
+    private val prefs by lazy { getSharedPreferences("launcher_v7_split", Context.MODE_PRIVATE) }
     private var connectivityManager: ConnectivityManager? = null
     private var networkCallback: ConnectivityManager.NetworkCallback? = null
-
-    // true = 深黑金屬（截圖中款）；false = 冰藍玻璃（截圖上款）
-    var isDarkMetallic: Boolean = true
-        private set
+    private var locationManager: LocationManager? = null
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         enableFullscreen()
         setContentView(R.layout.activity_main)
 
-        rootContainer = findViewById(R.id.rootContainer)
         viewPager = findViewById(R.id.viewPager)
         screenSaverOverlay = findViewById(R.id.screenSaverOverlay)
-
-        isDarkMetallic = prefs.getBoolean("jhy_dark_metallic", true)
-        applyRootBackground()
 
         screenSaverOverlay.setOnClickListener {
             screenSaverOverlay.visibility = View.GONE
@@ -75,6 +70,8 @@ class MainActivity : AppCompatActivity() {
             override fun handleOnBackPressed() {
                 if (screenSaverOverlay.visibility == View.VISIBLE) {
                     screenSaverOverlay.visibility = View.GONE
+                } else if (pagerAdapter.isRightFullscreen) {
+                    pagerAdapter.toggleRightFullscreen()
                 } else if (viewPager.currentItem != 0) {
                     viewPager.currentItem = 0
                 }
@@ -82,6 +79,7 @@ class MainActivity : AppCompatActivity() {
         })
 
         registerNetworkWatcher()
+        initGpsSpeed()
     }
 
     override fun onResume() {
@@ -99,6 +97,10 @@ class MainActivity : AppCompatActivity() {
             } catch (_: Exception) {
             }
         }
+        try {
+            locationManager?.removeUpdates(this)
+        } catch (_: Exception) {
+        }
     }
 
     override fun onWindowFocusChanged(hasFocus: Boolean) {
@@ -114,21 +116,55 @@ class MainActivity : AppCompatActivity() {
         controller.hide(WindowInsetsCompat.Type.systemBars())
     }
 
-    private fun applyRootBackground() {
-        rootContainer.setBackgroundResource(
-            if (isDarkMetallic) R.drawable.bg_jhy_dark else R.drawable.bg_jhy_blue
-        )
-    }
-
-    fun toggleJhyStyle() {
-        isDarkMetallic = !isDarkMetallic
-        prefs.edit().putBoolean("jhy_dark_metallic", isDarkMetallic).apply()
-        applyRootBackground()
-        pagerAdapter.applyThemeToHome(isDarkMetallic)
-    }
-
     fun showScreenSaver() {
         screenSaverOverlay.visibility = View.VISIBLE
+    }
+
+    private fun initGpsSpeed() {
+        if (ContextCompat.checkSelfPermission(this, Manifest.permission.ACCESS_FINE_LOCATION)
+            != PackageManager.PERMISSION_GRANTED
+        ) {
+            ActivityCompat.requestPermissions(
+                this,
+                arrayOf(Manifest.permission.ACCESS_FINE_LOCATION),
+                1001
+            )
+            return
+        }
+        startGpsUpdates()
+    }
+
+    override fun onRequestPermissionsResult(
+        requestCode: Int,
+        permissions: Array<out String>,
+        grantResults: IntArray
+    ) {
+        super.onRequestPermissionsResult(requestCode, permissions, grantResults)
+        if (requestCode == 1001 && grantResults.isNotEmpty() &&
+            grantResults[0] == PackageManager.PERMISSION_GRANTED
+        ) {
+            startGpsUpdates()
+        }
+    }
+
+    private fun startGpsUpdates() {
+        try {
+            val lm = getSystemService(Context.LOCATION_SERVICE) as LocationManager
+            locationManager = lm
+            if (ActivityCompat.checkSelfPermission(this, Manifest.permission.ACCESS_FINE_LOCATION)
+                == PackageManager.PERMISSION_GRANTED
+            ) {
+                lm.requestLocationUpdates(LocationManager.GPS_PROVIDER, 1000L, 1f, this)
+            }
+        } catch (_: Exception) {
+        }
+    }
+
+    override fun onLocationChanged(location: Location) {
+        val kmh = (location.speed * 3.6f).roundToInt().coerceAtLeast(0)
+        runOnUiThread {
+            pagerAdapter.updateSpeed(kmh)
+        }
     }
 
     private fun registerNetworkWatcher() {
@@ -163,7 +199,12 @@ class MainActivity : AppCompatActivity() {
         )
     }
 
-    // === Preferences Helpers ===
+    fun sendMediaKey(keyCode: Int) {
+        val am = getSystemService(Context.AUDIO_SERVICE) as AudioManager
+        am.dispatchMediaKeyEvent(KeyEvent(KeyEvent.ACTION_DOWN, keyCode))
+        am.dispatchMediaKeyEvent(KeyEvent(KeyEvent.ACTION_UP, keyCode))
+    }
+
     fun getSlotPackage(key: String, defaultPkg: String = ""): String {
         return prefs.getString("${key}_pkg", defaultPkg) ?: defaultPkg
     }
@@ -172,116 +213,12 @@ class MainActivity : AppCompatActivity() {
         prefs.edit().putString("${key}_pkg", pkg).apply()
     }
 
-    fun getPillarTitle(key: String, defaultTitle: String): String {
-        return prefs.getString("${key}_title", defaultTitle) ?: defaultTitle
+    fun getSlotLabel(key: String, defaultLabel: String): String {
+        return prefs.getString("${key}_label", defaultLabel) ?: defaultLabel
     }
 
-    fun getPillarSub(key: String, defaultSub: String): String {
-        return prefs.getString("${key}_sub", defaultSub) ?: defaultSub
-    }
-
-    fun getPillarTextSize(key: String, defaultSp: Float): Float {
-        return prefs.getFloat("${key}_size", defaultSp)
-    }
-
-    fun showPillarCustomizeDialog(
-        key: String,
-        defaultTitle: String,
-        defaultSub: String,
-        tvTitle: TextView,
-        tvSub: TextView
-    ) {
-        val scroll = ScrollView(this)
-        val container = LinearLayout(this).apply {
-            orientation = LinearLayout.VERTICAL
-            setPadding(48, 28, 48, 16)
-        }
-        scroll.addView(container)
-
-        val curTitle = getPillarTitle(key, defaultTitle)
-        val curSub = getPillarSub(key, defaultSub)
-        val curSize = getPillarTextSize(key, 19f)
-
-        container.addView(TextView(this).apply { text = "主標題文字：" })
-        val etTitle = EditText(this).apply {
-            setText(curTitle)
-            setSingleLine(true)
-        }
-        container.addView(etTitle)
-
-        container.addView(TextView(this).apply {
-            text = "副標題文字："
-            setPadding(0, 16, 0, 0)
-        })
-        val etSub = EditText(this).apply {
-            setText(curSub)
-            setSingleLine(true)
-        }
-        container.addView(etSub)
-
-        val lblFont = TextView(this).apply {
-            text = "標題文字大小：${curSize.toInt()} sp"
-            setPadding(0, 20, 0, 4)
-        }
-        val sbFont = SeekBar(this).apply {
-            max = 18 // 14sp ~ 32sp
-            progress = (curSize.toInt() - 14).coerceIn(0, 18)
-            setOnSeekBarChangeListener(object : SeekBar.OnSeekBarChangeListener {
-                override fun onProgressChanged(sb: SeekBar?, p: Int, fromUser: Boolean) {
-                    lblFont.text = "標題文字大小：${p + 14} sp"
-                }
-                override fun onStartTrackingTouch(sb: SeekBar?) {}
-                override fun onStopTrackingTouch(sb: SeekBar?) {}
-            })
-        }
-        container.addView(lblFont)
-        container.addView(sbFont)
-
-        var dialogRef: AlertDialog? = null
-        val btnPickApp = Button(this).apply {
-            text = "更換此卡片綁定的 App"
-            setOnClickListener {
-                dialogRef?.dismiss()
-                showAppPicker(key) { _, _ -> }
-            }
-        }
-        val lp = LinearLayout.LayoutParams(
-            LinearLayout.LayoutParams.MATCH_PARENT,
-            LinearLayout.LayoutParams.WRAP_CONTENT
-        ).apply { topMargin = 20 }
-        container.addView(btnPickApp, lp)
-
-        dialogRef = AlertDialog.Builder(this)
-            .setTitle("自訂卡片：$curTitle")
-            .setView(scroll)
-            .setPositiveButton("套用") { _, _ ->
-                val newTitle = etTitle.text.toString().ifBlank { defaultTitle }
-                val newSub = etSub.text.toString().ifBlank { defaultSub }
-                val newSp = (sbFont.progress + 14).toFloat()
-                prefs.edit()
-                    .putString("${key}_title", newTitle)
-                    .putString("${key}_sub", newSub)
-                    .putFloat("${key}_size", newSp)
-                    .apply()
-                tvTitle.text = newTitle
-                tvSub.text = newSub
-                tvTitle.setTextSize(TypedValue.COMPLEX_UNIT_SP, newSp)
-                Toast.makeText(this, "已更新 $newTitle", Toast.LENGTH_SHORT).show()
-            }
-            .setNeutralButton("還原預設") { _, _ ->
-                prefs.edit()
-                    .remove("${key}_title")
-                    .remove("${key}_sub")
-                    .remove("${key}_size")
-                    .remove("${key}_pkg")
-                    .apply()
-                tvTitle.text = defaultTitle
-                tvSub.text = defaultSub
-                tvTitle.setTextSize(TypedValue.COMPLEX_UNIT_SP, 19f)
-                Toast.makeText(this, "已還原預設", Toast.LENGTH_SHORT).show()
-            }
-            .setNegativeButton("取消", null)
-            .show()
+    fun saveSlotLabel(key: String, label: String) {
+        prefs.edit().putString("${key}_label", label).apply()
     }
 
     fun getAppIcon(packageName: String): Drawable? {
@@ -312,7 +249,11 @@ class MainActivity : AppCompatActivity() {
             .sortedBy { it.label.lowercase() }
     }
 
-    fun showAppPicker(slotKey: String, allowClear: Boolean = false, onBound: (String, String) -> Unit) {
+    fun showAppPicker(
+        slotKey: String,
+        allowClear: Boolean = false,
+        onBound: (String, String) -> Unit
+    ) {
         val apps = getInstalledLaunchableApps()
         if (apps.isEmpty()) {
             Toast.makeText(this, "找不到可綁定的應用程式", Toast.LENGTH_SHORT).show()
@@ -324,6 +265,7 @@ class MainActivity : AppCompatActivity() {
             .setItems(names) { _, which ->
                 val picked = apps[which]
                 saveSlotPackage(slotKey, picked.packageName)
+                saveSlotLabel(slotKey, picked.label)
                 onBound(picked.packageName, picked.label)
                 Toast.makeText(this, "已綁定：${picked.label}", Toast.LENGTH_SHORT).show()
             }
@@ -332,6 +274,7 @@ class MainActivity : AppCompatActivity() {
         if (allowClear) {
             builder.setNeutralButton("清除捷徑") { _, _ ->
                 saveSlotPackage(slotKey, "")
+                saveSlotLabel(slotKey, "")
                 onBound("", "")
                 Toast.makeText(this, "已清除捷徑", Toast.LENGTH_SHORT).show()
             }
@@ -364,21 +307,20 @@ class MainActivity : AppCompatActivity() {
         }
     }
 
-    fun launchCarPlay(slotKey: String) {
+    fun launchCarPlayOrRadio(slotKey: String) {
         val savedPkg = getSlotPackage(slotKey)
         if (savedPkg.isNotBlank()) {
             launchApp(savedPkg)
             return
         }
-        val commonCarPlayPkgs = listOf(
+        val commonPkgs = listOf(
             "com.zjinnova.zlink",
             "com.suding.speedplay",
             "cn.manstep.phonemirrorBox",
             "com.carletter.car",
-            "com.carlinkit.autokit",
-            "com.hct.carplay"
+            "com.carlinkit.autokit"
         )
-        for (pkg in commonCarPlayPkgs) {
+        for (pkg in commonPkgs) {
             val intent = packageManager.getLaunchIntentForPackage(pkg)
             if (intent != null) {
                 intent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
@@ -386,7 +328,7 @@ class MainActivity : AppCompatActivity() {
                 return
             }
         }
-        Toast.makeText(this, "請長按「AutoLink」卡片，選擇盒子內建的 CarPlay App", Toast.LENGTH_LONG).show()
+        Toast.makeText(this, "請長按此按鈕綁定 CarPlay 或收音機 App", Toast.LENGTH_SHORT).show()
     }
 
     fun launchApp(packageName: String) {
@@ -395,7 +337,7 @@ class MainActivity : AppCompatActivity() {
             intent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
             startActivity(intent)
         } else {
-            Toast.makeText(this, "尚未安裝此 App，請長按此卡片更換綁定", Toast.LENGTH_SHORT).show()
+            Toast.makeText(this, "尚未安裝此 App，請長按此按鈕更換綁定", Toast.LENGTH_SHORT).show()
         }
     }
 
@@ -436,6 +378,12 @@ class LauncherPagerAdapter(
     private var homeHolder: HomeViewHolder? = null
     private var appGridAdapter: AppGridAdapter? = null
 
+    var isRightFullscreen: Boolean = false
+        private set
+
+    // 0=Speed, 1=Nav, 2=Music, 3=YouTube
+    private var currentRightMode: Int = 1
+
     override fun getItemCount(): Int = 2
     override fun getItemViewType(position: Int): Int = position
 
@@ -462,89 +410,175 @@ class LauncherPagerAdapter(
                 .setOnClickListener { activity.adjustVolume(AudioManager.ADJUST_LOWER) }
             v.findViewById<View>(R.id.btnVolUp)
                 .setOnClickListener { activity.adjustVolume(AudioManager.ADJUST_RAISE) }
-            v.findViewById<View>(R.id.btnThemeStyle)
-                .setOnClickListener { activity.toggleJhyStyle() }
             v.findViewById<View>(R.id.btnScreenOff)
                 .setOnClickListener { activity.showScreenSaver() }
+            v.findViewById<View>(R.id.btnSettingsTop)
+                .setOnClickListener { activity.openSystemSettings(Settings.ACTION_SETTINGS) }
             v.findViewById<View>(R.id.btnBoost)
                 .setOnClickListener { activity.boostMemory() }
 
-            // 5 張主卡片
-            setupPillar(
-                card = v.findViewById(R.id.cardPillar1),
-                tvTitle = v.findViewById(R.id.tvPillar1Title),
-                tvSub = v.findViewById(R.id.tvPillar1Sub),
-                key = "pillar_1",
-                defaultTitle = "原車系統",
-                defaultSub = "ENTER"
-            ) {
-                val pkg = activity.getSlotPackage("pillar_1")
-                if (pkg.isNotBlank()) activity.launchApp(pkg)
-                else activity.openSystemSettings(Settings.ACTION_SETTINGS)
+            // === 左側靜態區：4 個垂直頁籤 ===
+            val tabMusic = v.findViewById<View>(R.id.tabLeftMusic)
+            val tabRadio = v.findViewById<View>(R.id.tabLeftRadio)
+            val tabBt = v.findViewById<View>(R.id.tabLeftBt)
+            val tabClock = v.findViewById<View>(R.id.tabLeftClock)
+
+            val viewClock = v.findViewById<View>(R.id.leftViewClock)
+            val viewMusic = v.findViewById<View>(R.id.leftViewMusic)
+            val viewRadio = v.findViewById<View>(R.id.leftViewRadio)
+            val viewBt = v.findViewById<View>(R.id.leftViewBt)
+
+            fun selectLeftTab(index: Int) {
+                tabMusic.setBackgroundResource(if (index == 0) R.drawable.bg_tab_active else R.drawable.bg_tab_normal)
+                tabRadio.setBackgroundResource(if (index == 1) R.drawable.bg_tab_active else R.drawable.bg_tab_normal)
+                tabBt.setBackgroundResource(if (index == 2) R.drawable.bg_tab_active else R.drawable.bg_tab_normal)
+                tabClock.setBackgroundResource(if (index == 3) R.drawable.bg_tab_active else R.drawable.bg_tab_normal)
+
+                viewMusic.visibility = if (index == 0) View.VISIBLE else View.GONE
+                viewRadio.visibility = if (index == 1) View.VISIBLE else View.GONE
+                viewBt.visibility = if (index == 2) View.VISIBLE else View.GONE
+                viewClock.visibility = if (index == 3) View.VISIBLE else View.GONE
             }
 
-            setupPillar(
-                card = v.findViewById(R.id.cardPillar2),
-                tvTitle = v.findViewById(R.id.tvPillar2Title),
-                tvSub = v.findViewById(R.id.tvPillar2Sub),
-                key = "pillar_2",
-                defaultTitle = "導航",
-                defaultSub = "NAVIGATION"
-            ) {
-                val pkg = activity.getSlotPackage("pillar_2", "com.google.android.apps.maps")
-                activity.launchApp(pkg)
+            tabMusic.setOnClickListener { selectLeftTab(0) }
+            tabRadio.setOnClickListener { selectLeftTab(1) }
+            tabBt.setOnClickListener { selectLeftTab(2) }
+            tabClock.setOnClickListener { selectLeftTab(3) }
+            selectLeftTab(3) // 預設顯示質感指針錶盤 + 大數字時鐘
+
+            // 左側分頁內按鈕
+            v.findViewById<View>(R.id.btnLeftPrev)
+                .setOnClickListener { activity.sendMediaKey(KeyEvent.KEYCODE_MEDIA_PREVIOUS) }
+            v.findViewById<View>(R.id.btnLeftPlay)
+                .setOnClickListener { activity.sendMediaKey(KeyEvent.KEYCODE_MEDIA_PLAY_PAUSE) }
+            v.findViewById<View>(R.id.btnLeftNext)
+                .setOnClickListener { activity.sendMediaKey(KeyEvent.KEYCODE_MEDIA_NEXT) }
+
+            val btnLeftMusicApp = v.findViewById<TextView>(R.id.btnLeftOpenMusicApp)
+            btnLeftMusicApp.setOnClickListener {
+                activity.launchApp(activity.getSlotPackage("left_music", "com.spotify.music"))
+            }
+            btnLeftMusicApp.setOnLongClickListener {
+                activity.showAppPicker("left_music") { _, label ->
+                    btnLeftMusicApp.text = "開啟 $label"
+                }
+                true
             }
 
-            setupPillar(
-                card = v.findViewById(R.id.cardPillar3),
-                tvTitle = v.findViewById(R.id.tvPillar3Title),
-                tvSub = v.findViewById(R.id.tvPillar3Sub),
-                key = "pillar_3",
-                defaultTitle = "AutoLink",
-                defaultSub = "CONNECT"
-            ) {
-                activity.launchCarPlay("pillar_3")
+            val btnLeftRadio = v.findViewById<TextView>(R.id.btnLeftOpenRadio)
+            btnLeftRadio.setOnClickListener { activity.launchCarPlayOrRadio("left_radio") }
+            btnLeftRadio.setOnLongClickListener {
+                activity.showAppPicker("left_radio") { _, label ->
+                    btnLeftRadio.text = "開啟 $label"
+                }
+                true
             }
 
-            setupPillar(
-                card = v.findViewById(R.id.cardPillar4),
-                tvTitle = v.findViewById(R.id.tvPillar4Title),
-                tvSub = v.findViewById(R.id.tvPillar4Sub),
-                key = "pillar_4",
-                defaultTitle = "電話",
-                defaultSub = "BLUETOOTH"
-            ) {
-                val pkg = activity.getSlotPackage("pillar_4")
-                if (pkg.isNotBlank()) activity.launchApp(pkg)
-                else activity.openSystemSettings(Settings.ACTION_BLUETOOTH_SETTINGS)
-            }
+            v.findViewById<View>(R.id.btnLeftOpenBt)
+                .setOnClickListener { activity.openSystemSettings(Settings.ACTION_BLUETOOTH_SETTINGS) }
+            v.findViewById<View>(R.id.btnLeftOpenWifi)
+                .setOnClickListener { activity.openSystemSettings(Settings.ACTION_WIFI_SETTINGS) }
 
-            setupPillar(
-                card = v.findViewById(R.id.cardPillar5),
-                tvTitle = v.findViewById(R.id.tvPillar5Title),
-                tvSub = v.findViewById(R.id.tvPillar5Sub),
-                key = "pillar_5",
-                defaultTitle = "音樂",
-                defaultSub = "MUSIC"
-            ) {
-                val pkg = activity.getSlotPackage("pillar_5", "com.spotify.music")
-                activity.launchApp(pkg)
-            }
-
-            // 底部 Dock
-            v.findViewById<View>(R.id.btnDockAllApps).setOnClickListener { onSwitchPage(1) }
-            v.findViewById<View>(R.id.btnDockSettings)
-                .setOnClickListener { activity.openSystemSettings(Settings.ACTION_SETTINGS) }
-            v.findViewById<View>(R.id.tcDockTime).setOnClickListener { activity.showScreenSaver() }
-
-            setupDockSlot(v, R.id.dockSlot1, R.id.ivDock1, R.id.tvDock1Plus, "dock_1", "com.google.android.youtube")
+            // 左下 Dock：應用主選單 + 4 個自訂 App 快捷鍵
+            v.findViewById<View>(R.id.btnAllApps).setOnClickListener { onSwitchPage(1) }
+            setupDockSlot(v, R.id.dockSlot1, R.id.ivDock1, R.id.tvDock1Plus, "dock_1", "com.android.vending")
             setupDockSlot(v, R.id.dockSlot2, R.id.ivDock2, R.id.tvDock2Plus, "dock_2", "com.netflix.mediaclient")
             setupDockSlot(v, R.id.dockSlot3, R.id.ivDock3, R.id.tvDock3Plus, "dock_3", "")
             setupDockSlot(v, R.id.dockSlot4, R.id.ivDock4, R.id.tvDock4Plus, "dock_4", "")
-            setupDockSlot(v, R.id.dockSlot5, R.id.ivDock5, R.id.tvDock5Plus, "dock_5", "")
-            setupDockSlot(v, R.id.dockSlot6, R.id.ivDock6, R.id.tvDock6Plus, "dock_6", "")
 
-            applyThemeToHome(activity.isDarkMetallic)
+            // === 右側動態區：4 個模式切換（車速 / 導航 / 音樂 / YouTube） ===
+            val btnModeSpeed = v.findViewById<View>(R.id.btnModeSpeed)
+            val btnModeNav = v.findViewById<View>(R.id.btnModeNav)
+            val btnModeMusic = v.findViewById<View>(R.id.btnModeMusic)
+            val btnModeYoutube = v.findViewById<View>(R.id.btnModeYoutube)
+
+            val rightViewSpeed = v.findViewById<View>(R.id.rightViewSpeed)
+            val rightViewNav = v.findViewById<View>(R.id.rightViewNav)
+            val rightViewMusic = v.findViewById<View>(R.id.rightViewMusic)
+            val rightViewVideo = v.findViewById<View>(R.id.rightViewVideo)
+
+            fun selectRightMode(mode: Int) {
+                currentRightMode = mode
+                btnModeSpeed.setBackgroundResource(if (mode == 0) R.drawable.bg_mode_active else R.drawable.bg_mode_normal)
+                btnModeNav.setBackgroundResource(if (mode == 1) R.drawable.bg_mode_active else R.drawable.bg_mode_normal)
+                btnModeMusic.setBackgroundResource(if (mode == 2) R.drawable.bg_mode_active else R.drawable.bg_mode_normal)
+                btnModeYoutube.setBackgroundResource(if (mode == 3) R.drawable.bg_mode_active else R.drawable.bg_mode_normal)
+
+                rightViewSpeed.visibility = if (mode == 0) View.VISIBLE else View.GONE
+                rightViewNav.visibility = if (mode == 1) View.VISIBLE else View.GONE
+                rightViewMusic.visibility = if (mode == 2) View.VISIBLE else View.GONE
+                rightViewVideo.visibility = if (mode == 3) View.VISIBLE else View.GONE
+            }
+
+            btnModeSpeed.setOnClickListener { selectRightMode(0) }
+            btnModeNav.setOnClickListener { selectRightMode(1) }
+            btnModeMusic.setOnClickListener { selectRightMode(2) }
+            btnModeYoutube.setOnClickListener { selectRightMode(3) }
+            selectRightMode(1) // 預設右側顯示導航動態區
+
+            // 右下全螢幕切換鍵：在車速模式展開滿版儀表；在導航/音樂/影音模式可直接展開或一鍵啟動全螢幕 App
+            v.findViewById<View>(R.id.btnRightFullscreen).setOnClickListener {
+                toggleRightFullscreen()
+            }
+            v.findViewById<View>(R.id.btnRightFullscreen).setOnLongClickListener {
+                when (currentRightMode) {
+                    1 -> activity.launchApp(activity.getSlotPackage("right_nav1", "com.google.android.apps.maps"))
+                    2 -> activity.launchApp(activity.getSlotPackage("left_music", "com.spotify.music"))
+                    3 -> activity.launchApp(activity.getSlotPackage("right_yt", "com.google.android.youtube"))
+                    else -> toggleRightFullscreen()
+                }
+                true
+            }
+
+            // 右側導航區按鈕
+            val btnNav1 = v.findViewById<TextView>(R.id.btnRightNav1)
+            btnNav1.text = activity.getSlotLabel("right_nav1", "Google 地圖")
+            btnNav1.setOnClickListener {
+                activity.launchApp(activity.getSlotPackage("right_nav1", "com.google.android.apps.maps"))
+            }
+            btnNav1.setOnLongClickListener {
+                activity.showAppPicker("right_nav1") { _, label -> btnNav1.text = label }
+                true
+            }
+
+            val btnNav2 = v.findViewById<TextView>(R.id.btnRightNav2)
+            btnNav2.text = activity.getSlotLabel("right_nav2", "導航王")
+            btnNav2.setOnClickListener {
+                activity.launchApp(activity.getSlotPackage("right_nav2", "com.kingwaytek.naviking3d"))
+            }
+            btnNav2.setOnLongClickListener {
+                activity.showAppPicker("right_nav2") { _, label -> btnNav2.text = label }
+                true
+            }
+
+            // 右側音樂區按鈕
+            v.findViewById<View>(R.id.btnRightPrev)
+                .setOnClickListener { activity.sendMediaKey(KeyEvent.KEYCODE_MEDIA_PREVIOUS) }
+            v.findViewById<View>(R.id.btnRightPlay)
+                .setOnClickListener { activity.sendMediaKey(KeyEvent.KEYCODE_MEDIA_PLAY_PAUSE) }
+            v.findViewById<View>(R.id.btnRightNext)
+                .setOnClickListener { activity.sendMediaKey(KeyEvent.KEYCODE_MEDIA_NEXT) }
+
+            // 右側影音區按鈕
+            val btnYt = v.findViewById<TextView>(R.id.btnRightYouTube)
+            btnYt.text = activity.getSlotLabel("right_yt", "YouTube")
+            btnYt.setOnClickListener {
+                activity.launchApp(activity.getSlotPackage("right_yt", "com.google.android.youtube"))
+            }
+            btnYt.setOnLongClickListener {
+                activity.showAppPicker("right_yt") { _, label -> btnYt.text = label }
+                true
+            }
+
+            val btnNf = v.findViewById<TextView>(R.id.btnRightNetflix)
+            btnNf.text = activity.getSlotLabel("right_nf", "NETFLIX")
+            btnNf.setOnClickListener {
+                activity.launchApp(activity.getSlotPackage("right_nf", "com.netflix.mediaclient"))
+            }
+            btnNf.setOnLongClickListener {
+                activity.showAppPicker("right_nf") { _, label -> btnNf.text = label }
+                true
+            }
 
         } else if (holder is AppsViewHolder) {
             val v = holder.itemView
@@ -564,24 +598,20 @@ class LauncherPagerAdapter(
         }
     }
 
-    private fun setupPillar(
-        card: View,
-        tvTitle: TextView,
-        tvSub: TextView,
-        key: String,
-        defaultTitle: String,
-        defaultSub: String,
-        onClick: () -> Unit
-    ) {
-        tvTitle.text = activity.getPillarTitle(key, defaultTitle)
-        tvSub.text = activity.getPillarSub(key, defaultSub)
-        tvTitle.setTextSize(TypedValue.COMPLEX_UNIT_SP, activity.getPillarTextSize(key, 19f))
-
-        card.setOnClickListener { onClick() }
-        card.setOnLongClickListener {
-            activity.showPillarCustomizeDialog(key, defaultTitle, defaultSub, tvTitle, tvSub)
-            true
+    fun toggleRightFullscreen() {
+        val v = homeHolder?.itemView ?: return
+        isRightFullscreen = !isRightFullscreen
+        val leftPanel = v.findViewById<View>(R.id.panelLeftContainer)
+        val rightPanel = v.findViewById<View>(R.id.panelRightContainer)
+        val params = rightPanel.layoutParams as LinearLayout.LayoutParams
+        if (isRightFullscreen) {
+            leftPanel.visibility = View.GONE
+            params.weight = 1.0f
+        } else {
+            leftPanel.visibility = View.VISIBLE
+            params.weight = 0.56f
         }
+        rightPanel.layoutParams = params
     }
 
     private fun setupDockSlot(
@@ -626,25 +656,19 @@ class LauncherPagerAdapter(
         }
     }
 
+    fun updateSpeed(kmh: Int) {
+        val v = homeHolder?.itemView ?: return
+        v.findViewById<TextView>(R.id.tvBigSpeed)?.text = kmh.toString()
+        v.findViewById<TextView>(R.id.tvNavMiniSpeed)?.text = "$kmh km/h"
+        v.findViewById<TextView>(R.id.tvGpsStatus)?.text = "GPS 定位正常 · 即時更新中"
+    }
+
     fun updateNetworkText(text: String) {
         homeHolder?.itemView?.findViewById<TextView>(R.id.tvWifiStatus)?.text = text
     }
 
     fun refreshAppsIfReady() {
         appGridAdapter?.updateItems(activity.getInstalledLaunchableApps())
-    }
-
-    fun applyThemeToHome(darkMetallic: Boolean) {
-        val v = homeHolder?.itemView ?: return
-        val cardBg = if (darkMetallic) R.drawable.bg_jhy_card_dark else R.drawable.bg_jhy_card_blue
-        val pillars = listOf(
-            R.id.cardPillar1, R.id.cardPillar2, R.id.cardPillar3, R.id.cardPillar4, R.id.cardPillar5
-        )
-        for (id in pillars) {
-            v.findViewById<View>(id).setBackgroundResource(cardBg)
-        }
-        v.findViewById<TextView>(R.id.btnThemeStyle).text =
-            if (darkMetallic) "風格：深黑金屬" else "風格：冰藍玻璃"
     }
 
     class HomeViewHolder(view: View) : RecyclerView.ViewHolder(view)
