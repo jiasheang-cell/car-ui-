@@ -3,7 +3,7 @@
     android:id="@+id/rootContainer"
     android:layout_width="match_parent"
     android:layout_height="match_parent"
-    android:background="@drawable/bg_oem_dark">
+    android:background="@drawable/bg_jhy_dark">
 
     <androidx.viewpager2.widget.ViewPager2
         android:id="@+id/viewPager"
@@ -29,7 +29,7 @@
             android:format12Hour="HH:mm"
             android:format24Hour="HH:mm"
             android:textColor="#80FFFFFF"
-            android:textSize="108sp" />
+            android:textSize="110sp" />
 
         <TextClock
             android:layout_width="wrap_content"
